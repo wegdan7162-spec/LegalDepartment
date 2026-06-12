@@ -1,0 +1,85 @@
+@model LegalDepatment.Models.Entities.Lawsuit
+@using LegalDepatment.ViewModels
+
+@{
+    ViewData["Title"] = "تفاصيل الدعوى";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<div class="container-fluid content-area">
+
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-journal-text me-2"></i>تفاصيل الدعوى — @Model.IncidentNumber</h4>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-p">
+                <i class="bi bi-pencil-square"></i> تعديل
+            </a>
+            <a asp-action="Index" class="btn-cancel"><i class="bi bi-arrow-right me-1"></i>رجوع</a>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <!-- Info Card -->
+        <div class="col-lg-8">
+            <div class="form-card">
+                <div class="form-section-title"><i class="bi bi-info-circle me-2"></i>بيانات الدعوى</div>
+                <div class="details-grid">
+                    <div class="detail-item"><span class="detail-lbl">رقم الحادث</span><span class="detail-val fw-bold text-accent">@Model.IncidentNumber</span></div>
+                    <div class="detail-item"><span class="detail-lbl">رقم الدعوى</span><span class="detail-val">@(Model.CaseNumber ?? "—")</span></div>
+                    <div class="detail-item"><span class="detail-lbl">تاريخ القيد</span><span class="detail-val">@Model.RegistrationDate.ToString("dd/MM/yyyy")</span></div>
+                    <div class="detail-item"><span class="detail-lbl">سنة الدعوى</span><span class="detail-val">@Model.CaseYear</span></div>
+                    <div class="detail-item"><span class="detail-lbl">المدعي</span><span class="detail-val">@(Model.Plaintiff?.PlaintiffName ?? "—")</span></div>
+                    <div class="detail-item"><span class="detail-lbl">المحامي</span><span class="detail-val">@(Model.Lawyer?.LawyerName ?? "—")</span></div>
+                    <div class="detail-item"><span class="detail-lbl">الفرع</span><span class="detail-val">@(Model.Branch?.BranchName ?? "—")</span></div>
+                    <div class="detail-item"><span class="detail-lbl">المحكمة</span><span class="detail-val">@(Model.Court?.CourtName ?? "—")</span></div>
+                    <div class="detail-item"><span class="detail-lbl">الجهة المعنية</span><span class="detail-val">@(Model.ConcernedEntity?.ConcernedEntityName ?? "—")</span></div>
+                    <div class="detail-item"><span class="detail-lbl">نوع الدعوى</span><span class="detail-val">@(Model.CaseType ?? "—")</span></div>
+                    <div class="detail-item"><span class="detail-lbl">درجة التقاضي</span><span class="detail-val">@(Model.CourtLevel ?? "—")</span></div>
+                    <div class="detail-item"><span class="detail-lbl">الحالة</span><span class="detail-val"><span class="status-badge">@Model.Status</span></span></div>
+                    <div class="detail-item"><span class="detail-lbl">قيمة المطالبة</span><span class="detail-val">@(Model.ClaimAmount.HasValue ? Model.ClaimAmount.Value.ToString("N3") + " د.ل" : "—")</span></div>
+                    <div class="detail-item"><span class="detail-lbl">قيمة الحكم</span><span class="detail-val">@(Model.JudgmentAmount.HasValue ? Model.JudgmentAmount.Value.ToString("N3") + " د.ل" : "—")</span></div>
+                    <div class="detail-item"><span class="detail-lbl">الجلسة القادمة</span><span class="detail-val">@(Model.NextHearingDate.HasValue ? Model.NextHearingDate.Value.ToString("dd/MM/yyyy") : "—")</span></div>
+                    <div class="detail-item"><span class="detail-lbl">نتيجة آخر جلسة</span><span class="detail-val">@(Model.LastHearingResult ?? "—")</span></div>
+                </div>
+                @if (!string.IsNullOrEmpty(Model.Notes))
+                {
+                    <div class="mt-3 pt-3" style="border-top:1px solid var(--card-border)">
+                        <div class="detail-lbl mb-1">ملاحظات</div>
+                        <p class="text-muted small">@Model.Notes</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Side -->
+        <div class="col-lg-4">
+            <div class="form-card">
+                <div class="form-section-title"><i class="bi bi-clock-history me-2"></i>معلومات النظام</div>
+                <div class="detail-item"><span class="detail-lbl">تاريخ الإدخال</span><span class="detail-val small">@Model.CreatedDateLocalTime</span></div>
+                @if (Model.ModifiedDateLocalTime != null)
+                {
+                    <div class="detail-item mt-2"><span class="detail-lbl">آخر تعديل</span><span class="detail-val small">@Model.ModifiedDateLocalTime</span></div>
+                }
+            </div>
+
+            <div class="form-card mt-3">
+                <div class="form-section-title"><i class="bi bi-paperclip me-2"></i>المرفقات</div>
+                <partial name="Partial/_Attachments"
+                         model='new AttachmentVM { EntityType="Lawsuit", EntityId=Model.Id }' />
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.form-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:14px; padding:20px 24px; box-shadow:var(--card-shadow); }
+.form-section-title { font-size:13px; font-weight:800; color:var(--accent); margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--card-border); }
+.details-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.detail-item { display:flex; flex-direction:column; gap:3px; }
+.detail-lbl { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; }
+.detail-val { font-size:13px; font-weight:600; color:var(--body-c); }
+.text-accent { color:var(--accent); }
+.status-badge { font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px; background:rgba(74,101,40,.12); color:var(--accent); }
+</style>

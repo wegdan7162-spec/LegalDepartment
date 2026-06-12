@@ -1,0 +1,170 @@
+@model LegalDepatment.Models.Entities.CourtPermission
+@{
+    ViewData["Title"] = "طلب إذن محكمة";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+@Html.Partial("_CPStyles")
+
+<div class="container-fluid content-area">
+
+    @* Hero *@
+    <div style="background:linear-gradient(135deg,#6c3483,#4a235a);border-radius:16px;padding:24px 32px;color:#fff;margin-bottom:24px;display:flex;align-items:center;gap:18px;box-shadow:0 8px 32px rgba(108,52,131,.3)">
+        <i class="bi bi-file-earmark-plus" style="font-size:46px;opacity:.85"></i>
+        <div>
+            <h2 style="margin:0;font-size:1.4rem;font-weight:700">طلب إذن محكمة جديد</h2>
+            <p style="margin:4px 0 0;font-size:.82rem;opacity:.7">أدخل بيانات الجلسة — سيُحال الطلب تلقائياً لرئيس القسم</p>
+        </div>
+        <div style="margin-right:auto">
+            <a asp-action="Index" class="cp-btn-back">
+                <i class="bi bi-arrow-right"></i> العودة للقائمة
+            </a>
+        </div>
+    </div>
+
+    @* Timeline *@
+    <div class="cp-timeline">
+        <div class="cp-step active">
+            <div class="cp-dot"><i class="bi bi-pencil"></i></div>
+            <div class="cp-step-lbl">إنشاء الطلب</div>
+        </div>
+        <div class="cp-step">
+            <div class="cp-dot"><i class="bi bi-person-check"></i></div>
+            <div class="cp-step-lbl">رئيس القسم</div>
+        </div>
+        <div class="cp-step">
+            <div class="cp-dot"><i class="bi bi-shield-check"></i></div>
+            <div class="cp-step-lbl">مدير الإدارة</div>
+        </div>
+        <div class="cp-step">
+            <div class="cp-dot"><i class="bi bi-check-circle"></i></div>
+            <div class="cp-step-lbl">اعتماد + خروج</div>
+        </div>
+        <div class="cp-step">
+            <div class="cp-dot"><i class="bi bi-journal-text"></i></div>
+            <div class="cp-step-lbl">تقرير الجلسة</div>
+        </div>
+    </div>
+
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div style="display:flex;align-items:flex-start;gap:14px;background:linear-gradient(90deg,#c0392b,#e74c3c);color:#fff;border-radius:12px;padding:16px 20px;margin-bottom:20px;box-shadow:0 4px 16px rgba(192,57,43,.3)">
+                <i class="bi bi-exclamation-octagon" style="font-size:1.5rem;flex-shrink:0"></i>
+                <div style="font-size:.88rem">
+                    @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                    {
+                        <div>@err.ErrorMessage</div>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="cp-form-card">
+            <h6><i class="bi bi-person-badge"></i> بيانات العضو والملف</h6>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="cp-label">العضو القانوني <span class="text-danger">*</span></label>
+                    <select name="LegalMemberId" class="cp-input" required>
+                        <option value="">-- اختر العضو --</option>
+                        @if (ViewBag.Members is Microsoft.AspNetCore.Mvc.Rendering.SelectList members)
+                        {
+                            @foreach (var opt in members)
+                            {
+                                if (opt.Value == Model.LegalMemberId.ToString())
+                                { <option value="@opt.Value" selected>@opt.Text</option> }
+                                else
+                                { <option value="@opt.Value">@opt.Text</option> }
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="cp-label">رقم الملف <span class="text-danger">*</span></label>
+                    <input type="text" name="FileNumber" class="cp-input" required
+                           value="@Model.FileNumber" placeholder="مثال: 2/2025" />
+                </div>
+            </div>
+        </div>
+
+        <div class="cp-form-card">
+            <h6><i class="bi bi-card-checklist"></i> سبب الإذن</h6>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="cp-label">السبب <span class="text-danger">*</span></label>
+                    <select name="PermitReason" id="permitReason" class="cp-input" required
+                            onchange="toggleReasonDetails()">
+                        <option value="جلسة" selected="@(Model.PermitReason == "جلسة")">جلسة</option>
+                        <option value="اطلاع" selected="@(Model.PermitReason == "اطلاع")">اطلاع</option>
+                        <option value="أخرى" selected="@(Model.PermitReason == "أخرى")">أمور أخرى</option>
+                    </select>
+                </div>
+                <div class="col-md-8 @(Model.PermitReason == "أخرى" ? "" : "d-none")" id="reasonDetailsWrap">
+                    <label class="cp-label">تفاصيل السبب <span class="text-danger">*</span></label>
+                    <input type="text" name="ReasonDetails" id="reasonDetails" class="cp-input"
+                           value="@Model.ReasonDetails" placeholder="اكتب سبب الإذن..." />
+                </div>
+            </div>
+        </div>
+
+        <div class="cp-form-card">
+            <h6><i class="bi bi-building"></i> بيانات المحكمة والجلسة</h6>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="cp-label">المحكمة <span class="text-danger">*</span></label>
+                    <select name="CourtId" class="cp-input" required>
+                        <option value="">-- اختر المحكمة --</option>
+                        @if (ViewBag.Courts is Microsoft.AspNetCore.Mvc.Rendering.SelectList courts)
+                        {
+                            @foreach (var opt in courts)
+                            {
+                                if (opt.Value == Model.CourtId.ToString())
+                                { <option value="@opt.Value" selected>@opt.Text</option> }
+                                else
+                                { <option value="@opt.Value">@opt.Text</option> }
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="cp-label">الدائرة / القاعة <span class="text-danger">*</span></label>
+                    <input type="text" name="DivisionName" class="cp-input"
+                           value="@Model.DivisionName" required
+                           placeholder="مثال: الدائرة الثالثة" />
+                </div>
+                <div class="col-md-4">
+                    <label class="cp-label">تاريخ الجلسة <span class="text-danger">*</span></label>
+                    <input type="date" name="SessionDate" class="cp-input"
+                           value="@Model.SessionDate.ToString("yyyy-MM-dd")" required />
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex;gap:12px;justify-content:flex-end">
+            <a asp-action="Index" class="cp-btn-back">إلغاء</a>
+            <button type="submit" class="cp-btn-save">
+                <i class="bi bi-send me-2"></i>إرسال الطلب للاعتماد
+            </button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+<script>
+function toggleReasonDetails() {
+    var reason = document.getElementById('permitReason').value;
+    var wrap   = document.getElementById('reasonDetailsWrap');
+    var input  = document.getElementById('reasonDetails');
+    if (reason === 'أخرى') {
+        wrap.classList.remove('d-none');
+        input.required = true;
+    } else {
+        wrap.classList.add('d-none');
+        input.required = false;
+        input.value = '';
+    }
+}
+document.addEventListener('DOMContentLoaded', toggleReasonDetails);
+</script>
+}

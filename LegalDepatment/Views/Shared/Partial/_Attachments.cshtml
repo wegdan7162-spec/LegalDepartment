@@ -1,0 +1,158 @@
+@*
+    Usage: <partial name="Partial/_Attachments" model='new LegalDepatment.ViewModels.AttachmentVM { EntityType="Court", EntityId=item.Id }' />
+*@
+@using LegalDepatment.ViewModels
+@using LegalDepatment.Models
+@using System.IO
+@inject ApplicationDbContext _db
+
+@model AttachmentVM
+
+@{
+    var attachments = _db.Attachments
+        .Where(a => a.EntityType == Model.EntityType && a.EntityId == Model.EntityId)
+        .OrderByDescending(a => a.Created)
+        .ToList();
+}
+
+<div class="att-box mt-3" id="att-box-@Model.EntityId">
+    <div class="att-header d-flex align-items-center justify-content-between mb-2">
+        <span class="att-title">
+            <i class="bi bi-paperclip me-1"></i>المرفقات
+            <span class="att-count badge rounded-pill ms-1" id="att-count-@Model.EntityId">@attachments.Count</span>
+        </span>
+        <label class="btn btn-sm btn-att-upload" for="att-input-@Model.EntityId" title="إضافة مرفق">
+            <i class="bi bi-upload"></i> رفع ملف
+        </label>
+    </div>
+
+    <!-- Hidden file input -->
+    <input type="file" id="att-input-@Model.EntityId" class="d-none"
+           accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.zip,.rar,.txt"
+           onchange="uploadAttachment(this, '@Model.EntityType', '@Model.EntityId')" />
+
+    <!-- File list -->
+    <div class="att-list" id="att-list-@Model.EntityId">
+        @foreach (var att in attachments)
+        {
+            var ext = att.OriginalName.Contains('.') ? att.OriginalName.Substring(att.OriginalName.LastIndexOf('.')).ToLower() : "";
+            <div class="att-item" id="att-item-@att.Id">
+                <i class="bi @GetIcon(ext) att-icon"></i>
+                <span class="att-name" title="@att.OriginalName">@att.OriginalName</span>
+                <span class="att-size text-muted">@FormatSize(att.FileSize)</span>
+                <a href="/Attachments/Download/@att.Id" class="btn-att-dl" title="تحميل" target="_blank">
+                    <i class="bi bi-download"></i>
+                </a>
+                <button class="btn-att-del" title="حذف"
+                        onclick="deleteAttachment('@att.Id', '@Model.EntityId')">
+                    <i class="bi bi-trash3"></i>
+                </button>
+            </div>
+        }
+    </div>
+
+    <div class="att-progress d-none" id="att-prog-@Model.EntityId">
+        <div class="progress" style="height:4px;">
+            <div class="progress-bar progress-bar-striped progress-bar-animated w-100"></div>
+        </div>
+        <small class="text-muted">جاري الرفع…</small>
+    </div>
+</div>
+
+<style>
+.att-box { background: var(--input-bg,#f5faf0); border:1px solid var(--input-border,#c5dfa0); border-radius:12px; padding:14px 16px; }
+.att-title { font-size:13px; font-weight:700; color:var(--body-c,#1e2d0f); }
+.att-count { background:var(--accent,#4a6528); color:#fff; font-size:10px; padding:2px 7px; }
+.btn-att-upload { background:var(--accent,#4a6528); color:#fff; border:none; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; padding:5px 12px; }
+.btn-att-upload:hover { background:var(--accent-h,#2c3d1a); }
+.att-list { display:flex; flex-direction:column; gap:6px; }
+.att-item { display:flex; align-items:center; gap:8px; background:var(--card-bg,#fff); border:1px solid var(--card-border,#e0edcc); border-radius:9px; padding:8px 12px; font-size:12.5px; }
+.att-icon { font-size:18px; flex-shrink:0; }
+.att-name { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--body-c,#1e2d0f); font-weight:600; }
+.att-size { font-size:11px; flex-shrink:0; }
+.btn-att-dl, .btn-att-del { border:none; background:none; cursor:pointer; padding:3px 6px; border-radius:6px; font-size:14px; flex-shrink:0; }
+.btn-att-dl  { color:var(--accent,#4a6528); }
+.btn-att-dl:hover  { background:var(--accent-l,#eaf5d6); }
+.btn-att-del { color:var(--danger,#c0392b); }
+.btn-att-del:hover { background:rgba(192,57,43,.08); }
+</style>
+
+@functions {
+    string GetIcon(string ext) => ext switch {
+        ".pdf"  => "bi-file-earmark-pdf text-danger",
+        ".doc" or ".docx" => "bi-file-earmark-word text-primary",
+        ".xls" or ".xlsx" => "bi-file-earmark-excel text-success",
+        ".ppt" or ".pptx" => "bi-file-earmark-ppt text-warning",
+        ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" => "bi-file-earmark-image text-info",
+        ".zip" or ".rar"  => "bi-file-earmark-zip text-secondary",
+        _ => "bi-file-earmark text-muted"
+    };
+    string FormatSize(long b) {
+        if (b >= 1_048_576) return $"{b/1_048_576.0:F1} MB";
+        if (b >= 1_024)    return $"{b/1_024.0:F0} KB";
+        return $"{b} B";
+    }
+}
+
+<script>
+async function uploadAttachment(input, entityType, entityId) {
+    const file = input.files[0];
+    if (!file) return;
+
+    const prog  = document.getElementById('att-prog-'  + entityId);
+    const list  = document.getElementById('att-list-'  + entityId);
+    const count = document.getElementById('att-count-' + entityId);
+
+    prog.classList.remove('d-none');
+
+    const fd = new FormData();
+    fd.append('file',       file);
+    fd.append('entityType', entityType);
+    fd.append('entityId',   entityId);
+    fd.append('__RequestVerificationToken',
+        document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? '');
+
+    try {
+        const res  = await fetch('/Attachments/Upload', { method: 'POST', body: fd });
+        const data = await res.json();
+
+        if (data.success) {
+            const row = `
+<div class="att-item" id="att-item-${data.id}">
+  <i class="bi ${data.icon} att-icon"></i>
+  <span class="att-name" title="${data.originalName}">${data.originalName}</span>
+  <span class="att-size text-muted">${data.fileSize}</span>
+  <a href="/Attachments/Download/${data.id}" class="btn-att-dl" target="_blank"><i class="bi bi-download"></i></a>
+  <button class="btn-att-del" onclick="deleteAttachment('${data.id}','${entityId}')"><i class="bi bi-trash3"></i></button>
+</div>`;
+            list.insertAdjacentHTML('afterbegin', row);
+            count.textContent = parseInt(count.textContent || '0') + 1;
+        } else {
+            alert(data.message || 'فشل الرفع.');
+        }
+    } catch { alert('حدث خطأ أثناء الرفع.'); }
+
+    prog.classList.add('d-none');
+    input.value = '';
+}
+
+async function deleteAttachment(id, entityId) {
+    if (!confirm('هل تريد حذف هذا المرفق؟')) return;
+
+    const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? '';
+    const fd = new FormData();
+    fd.append('id', id);
+    fd.append('__RequestVerificationToken', token);
+
+    const res  = await fetch('/Attachments/Delete/' + id, { method: 'POST', body: fd });
+    const data = await res.json();
+
+    if (data.success) {
+        document.getElementById('att-item-' + id)?.remove();
+        const count = document.getElementById('att-count-' + entityId);
+        if (count) count.textContent = Math.max(0, parseInt(count.textContent) - 1);
+    } else {
+        alert('فشل الحذف.');
+    }
+}
+</script>

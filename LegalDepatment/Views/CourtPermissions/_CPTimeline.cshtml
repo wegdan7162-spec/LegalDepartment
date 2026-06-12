@@ -1,0 +1,52 @@
+@model LegalDepatment.Models.Entities.CourtPermission
+@using LegalDepatment.Classes
+@{
+    string st = Model.Status;
+    string Step(string name) {
+        if (st is "RejectedByHead" or "RejectedByManager") {
+            if (name == "create") return "done";
+            if (name == "head" && st == "RejectedByHead")   return "reject";
+            if (name == "manager" && st == "RejectedByManager") return "reject";
+            return "";
+        }
+        return name switch {
+            "create"  => "done",
+            "head"    => st is "PendingHead"                                ? "active"
+                       : st is "PendingManager" or "ApprovedPending" or "Completed" ? "done" : "",
+            "manager" => st == "PendingManager"                             ? "active"
+                       : st is "ApprovedPending" or "Completed"             ? "done" : "",
+            "approved"=> st == "ApprovedPending"                            ? "active"
+                       : st == "Completed"                                  ? "done" : "",
+            "report"  => st == "Completed"                                  ? "done" : "",
+            _ => ""
+        };
+    }
+}
+<div class="cp-timeline" style="margin-bottom:20px">
+    <div class="cp-step @Step("create")">
+        <div class="cp-dot"><i class="bi bi-pencil"></i></div>
+        <div class="cp-step-lbl">الإنشاء</div>
+    </div>
+    <div class="cp-step @Step("head")">
+        <div class="cp-dot">
+            @if (Step("head") == "reject") { <i class="bi bi-x"></i> }
+            else { <i class="bi bi-person-check"></i> }
+        </div>
+        <div class="cp-step-lbl">رئيس القسم</div>
+    </div>
+    <div class="cp-step @Step("manager")">
+        <div class="cp-dot">
+            @if (Step("manager") == "reject") { <i class="bi bi-x"></i> }
+            else { <i class="bi bi-shield-check"></i> }
+        </div>
+        <div class="cp-step-lbl">مدير الإدارة</div>
+    </div>
+    <div class="cp-step @Step("approved")">
+        <div class="cp-dot"><i class="bi bi-check2-circle"></i></div>
+        <div class="cp-step-lbl">معتمد + خروج</div>
+    </div>
+    <div class="cp-step @Step("report")">
+        <div class="cp-dot"><i class="bi bi-journal-check"></i></div>
+        <div class="cp-step-lbl">تقرير الجلسة</div>
+    </div>
+</div>

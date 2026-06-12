@@ -1,0 +1,40 @@
+@model List<LegalDepatment.Models.Entities.DeletedRecord>
+@{ int i = 0; }
+<table class="legal-tbl">
+    <thead>
+        <tr>
+            <th style="width:45px">#</th>
+            <th>نوع السجل</th>
+            <th>اسم / وصف السجل</th>
+            <th>حذف بواسطة</th>
+            <th>تاريخ الحذف</th>
+            <th>السبب</th>
+            <th class="text-center" style="width:90px">إجراء</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            i++;
+            <tr>
+                <td class="td-num">@i</td>
+                <td><span class="badge-type">@item.EntityType</span></td>
+                <td class="fw-semibold">@item.EntityName</td>
+                <td class="small">@(item.DeletedBy ?? "—")</td>
+                <td class="text-muted small">@item.DeletedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td>
+                <td class="small text-muted">@(item.Reason ?? "—")</td>
+                <td class="text-center">
+                    <button class="btn-action btn-del"
+                            data-id="@item.Id" data-name="@item.EntityName"
+                            onclick="openDelete(this)" title="حذف نهائي">
+                        <i class="bi bi-trash3"></i>
+                    </button>
+                </td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr><td colspan="7" class="text-center text-muted py-3">لا توجد سجلات.</td></tr>
+        }
+    </tbody>
+</table>

@@ -1,0 +1,103 @@
+
+@model IEnumerable<Subsystem>
+
+
+@{
+     ViewData["Title"] = ViewContext.RouteData.Values["controller"]?.ToString();
+}
+
+
+
+<div style="min-height:80vh;">
+    <h4>
+        <b>@ViewContext.RouteData.Values["controller"]?.ToString()</b>
+    </h4>
+
+    <hr />
+
+    @if (Model.Any())
+    {
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <a asp-action="Create" class="btn btn-primary">Create New</a>
+
+            <div class="alert alert-info mb-0 px-3">
+                <strong>Subsystems Count:</strong> @ViewData["SubsystemsCount"] - @ViewBag.SubsystemsCount
+            </div>
+        </div>
+
+
+
+
+        @* @ViewBag.SubsystemsCount; *@
+
+        <table id="table1" class="table table-hover table-striped table-bordered">
+            <thead class=" table-primary">
+                <tr>
+                    <th>
+                        N
+                    </th>
+                    <th>
+                        @Html.DisplayNameFor(model => model.Name)
+                    </th>
+                    <th>
+                        News Count
+                    </th>
+                    <th>
+                        @Html.DisplayNameFor(model => model.Created)
+                    </th>
+                    <th>
+                        @Html.DisplayNameFor(model => model.Modified)
+                    </th>
+                    <th>
+
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    int i = 0;
+                    foreach (var item in Model)
+                    {
+                        i++;
+                        <tr>
+                            <td>
+                                @i
+                            </td>
+                            <td>
+                                @Html.DisplayFor(modelItem => item.Name)
+                            </td>
+                            <td>
+                                @Html.DisplayFor(modelItem => item.Departments.Count)
+                            </td>
+                            <td>
+                                @Html.DisplayFor(modelItem => item.Created)
+                            </td>
+                            <td>
+                                @Html.DisplayFor(modelItem => item.Modified)
+                            </td>
+                            <td>
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-info">Edit</a>
+                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-warning">Details</a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-danger">Delete</a>
+                            </td>
+                        </tr>
+
+                      
+                    }
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <div class="card">
+            <div class="card-header">
+                No Subsystems
+            </div>
+            <div class="card-body">
+                <a asp-controller="Subsystems" asp-action="Create" class="btn btn-primary">Create section</a>
+            </div>
+        </div>
+    }
+</div>
+

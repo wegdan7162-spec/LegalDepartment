@@ -1,0 +1,114 @@
+@model List<(LegalDepatment.Models.Entities.ApplicationUser User, IList<string> Roles)>
+@{
+    ViewData["Title"] = "حركة المستخدمين";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<div class="container-fluid content-area">
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-activity me-2"></i>حركة المستخدمين</h4>
+            <small class="text-muted">الإجمالي: <strong>@ViewBag.Total</strong> | نشطون (آخر 30 يوم): <strong>@ViewBag.Active</strong></small>
+        </div>
+    </div>
+
+    <!-- فلتر -->
+    <form method="get" class="d-flex gap-2 mb-3">
+        <input type="text" name="search" value="@ViewBag.Search" class="form-control-custom" style="max-width:300px" placeholder="بحث بالاسم أو البريد..." />
+        <button type="submit" class="btn-p">بحث</button>
+        @if (!string.IsNullOrEmpty(ViewBag.Search as string))
+        {
+            <a asp-action="Index" class="btn-cancel">مسح</a>
+        }
+    </form>
+
+    <div class="card-box">
+        <table class="legal-tbl">
+            <thead>
+                <tr>
+                    <th style="width:45px">#</th>
+                    <th>الاسم الكامل</th>
+                    <th>البريد الإلكتروني</th>
+                    <th>الوظيفة</th>
+                    <th>الدور</th>
+                    <th>تاريخ التسجيل</th>
+                    <th>آخر دخول</th>
+                    <th>الحالة</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int i = 0; }
+                @foreach (var (user, roles) in Model)
+                {
+                    i++;
+                    bool isLocked = user.LockoutEnd.HasValue && user.LockoutEnd.Value > DateTimeOffset.UtcNow;
+                    bool recentlyActive = user.LastAccessTime.HasValue &&
+                                         user.LastAccessTime.Value > DateTime.UtcNow.AddDays(-7);
+                    <tr>
+                        <td class="td-num">@i</td>
+                        <td class="fw-semibold">@(user.FullName ?? "—")</td>
+                        <td class="text-muted small">@user.Email</td>
+                        <td>
+                            @if (user.JobTitle.HasValue)
+                            {
+                                <span class="badge-job">@user.JobTitleDisplay</span>
+                            }
+                            else { <span class="text-muted small">—</span> }
+                        </td>
+                        <td>
+                            @foreach (var r in roles)
+                            {
+                                <span class="badge-role">@r</span>
+                            }
+                        </td>
+                        <td class="text-muted small">@user.CreatedDateLocal.ToString("yyyy/MM/dd")</td>
+                        <td class="small">
+                            @if (user.LastAccessTime.HasValue)
+                            {
+                                <span class="@(recentlyActive ? "text-success fw-semibold" : "text-muted")">
+                                    @user.LastAccessTimeLocal?.ToString("yyyy/MM/dd HH:mm")
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">لم يدخل بعد</span>
+                            }
+                        </td>
+                        <td>
+                            @if (!user.EmailConfirmed)
+                            {
+                                <span class="badge-status s-warn">غير مفعّل</span>
+                            }
+                            else if (isLocked)
+                            {
+                                <span class="badge-status s-del">موقوف</span>
+                            }
+                            else
+                            {
+                                <span class="badge-status s-ok">نشط</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (!Model.Any())
+        {
+            <div class="empty-state">
+                <i class="bi bi-activity fs-1 text-muted d-block mb-2"></i>
+                <span class="text-muted">لا توجد بيانات.</span>
+            </div>
+        }
+    </div>
+</div>
+
+@section Styles {
+<style>
+.badge-job  { background:var(--accent-l); color:var(--accent); border:1px solid var(--o200); border-radius:20px; padding:2px 10px; font-size:12px; font-weight:600; }
+.badge-role { background:rgba(200,162,39,.12); color:#7a6010; border:1px solid rgba(200,162,39,.3); border-radius:20px; padding:2px 10px; font-size:12px; display:inline-block; margin:1px; }
+.badge-status { border-radius:20px; padding:3px 12px; font-size:12px; font-weight:600; }
+.s-ok  { background:rgba(39,174,96,.12);  color:#1a6e38; border:1px solid rgba(39,174,96,.3); }
+.s-warn{ background:rgba(230,126,34,.12); color:#8a4800; border:1px solid rgba(230,126,34,.3); }
+.s-del { background:rgba(192,57,43,.12);  color:#7a1a10; border:1px solid rgba(192,57,43,.3); }
+</style>
+}

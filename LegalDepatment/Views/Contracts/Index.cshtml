@@ -1,0 +1,252 @@
+@model List<LegalDepatment.Models.Entities.Contract>
+@using LegalDepatment.Models.Entities
+@using LegalDepatment.ViewModels
+@{
+    ViewData["Title"] = "العقود";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    var members = ViewBag.Members as List<LegalMember> ?? new();
+    Guid? fMember = ViewBag.MemberId as Guid?;
+}
+
+<div class="container-fluid content-area">
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-file-earmark-text me-2"></i>العقود</h4>
+            <small class="text-muted">الإجمالي: <strong>@Model.Count</strong></small>
+        </div>
+        <button class="btn-p" data-bs-toggle="modal" data-bs-target="#addModal">
+            <i class="bi bi-plus-lg"></i> إضافة عقد
+        </button>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-3">
+            <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-3">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- البحث: بالعضو القانوني / رقم العقد / الموضوع -->
+    <form method="get" class="d-flex gap-2 mb-3 flex-wrap">
+        <select name="memberId" class="form-control-custom" style="width:200px">
+            <option value="">كل الأعضاء القانونيين</option>
+            @foreach (var m in members)
+            {
+                if (fMember == m.Id) { <option value="@m.Id" selected>@m.MemberName</option> }
+                else { <option value="@m.Id">@m.MemberName</option> }
+            }
+        </select>
+        <input type="text" name="search" value="@ViewBag.Search" class="form-control-custom" style="max-width:260px" placeholder="بحث برقم العقد أو الموضوع..." />
+        <button type="submit" class="btn-p">بحث</button>
+        @if (!string.IsNullOrEmpty(ViewBag.Search as string) || fMember != null)
+        {
+            <a asp-action="Index" class="btn-cancel">مسح</a>
+        }
+    </form>
+
+    <div class="card-box">
+        <table class="legal-tbl">
+            <thead>
+                <tr>
+                    <th style="width:45px">#</th>
+                    <th>رقم العقد</th>
+                    <th>موضوع العقد</th>
+                    <th>تاريخ التسجيل</th>
+                    <th>العضو القانوني</th>
+                    <th>ملاحظة</th>
+                    <th class="text-center" style="width:140px">إجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int i = 0; }
+                @foreach (var item in Model)
+                {
+                    i++;
+                    <tr>
+                        <td class="td-num">@i</td>
+                        <td class="fw-semibold">@item.ContractNumber</td>
+                        <td>@item.Title</td>
+                        <td class="text-muted small">@item.ContractDate.ToString("dd-MM-yyyy")</td>
+                        <td>@(item.LegalMember?.MemberName ?? "—")</td>
+                        <td class="text-muted small">@(item.Notes ?? "—")</td>
+                        <td class="text-center">
+                            <button class="btn-action btn-edit"
+                                    data-id="@item.Id"
+                                    data-num="@item.ContractNumber"
+                                    data-title="@item.Title"
+                                    data-date="@item.ContractDate.ToString("yyyy-MM-dd")"
+                                    data-member="@(item.LegalMemberId?.ToString() ?? "")"
+                                    data-notes="@(item.Notes ?? "")"
+                                    onclick="openEdit(this)" title="تعديل">
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+                            <button class="btn-action btn-del"
+                                    data-id="@item.Id" data-name="@item.Title"
+                                    onclick="openDelete(this)" title="حذف">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                            <button class="btn-action btn-att" onclick="toggleAtt('@item.Id')" title="المرفقات"><i class="bi bi-paperclip"></i></button>
+                        </td>
+                    </tr>
+                    <tr class="att-row d-none" id="att-row-@item.Id">
+                        <td colspan="7" class="p-3">
+                            <partial name="Partial/_Attachments" model='new AttachmentVM { EntityType="Contract", EntityId=item.Id }' />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (!Model.Any())
+        {
+            <div class="empty-state">
+                <i class="bi bi-file-earmark-text fs-1 text-muted d-block mb-2"></i>
+                <span class="text-muted">لا توجد عقود مضافة بعد.</span>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Add Modal -->
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>إضافة عقد جديد</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">موضوع العقد <span class="text-danger">*</span></label>
+                            <input type="text" name="title" class="form-control-custom" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">رقم العقد <span class="text-danger">*</span></label>
+                            <input type="text" name="contractNumber" class="form-control-custom" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">العضو القانوني</label>
+                            <select name="LegalMemberId" class="form-control-custom">
+                                <option value="">— اختر —</option>
+                                @foreach (var m in members) { <option value="@m.Id">@m.MemberName</option> }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">تاريخ التسجيل</label>
+                            <input type="date" name="contractDate" class="form-control-custom" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">ملاحظة</label>
+                            <textarea name="notes" class="form-control-custom" rows="2"></textarea>
+                        </div>
+                        <div class="col-12"><small class="text-muted"><i class="bi bi-paperclip"></i> يمكن إضافة المرفقات بعد الحفظ من زر المرفقات في الجدول.</small></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>تعديل العقد</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="eId" />
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">موضوع العقد <span class="text-danger">*</span></label>
+                            <input type="text" name="title" id="eTitle" class="form-control-custom" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">رقم العقد <span class="text-danger">*</span></label>
+                            <input type="text" name="contractNumber" id="eNum" class="form-control-custom" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">العضو القانوني</label>
+                            <select name="LegalMemberId" id="eMember" class="form-control-custom">
+                                <option value="">— اختر —</option>
+                                @foreach (var m in members) { <option value="@m.Id">@m.MemberName</option> }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">تاريخ التسجيل</label>
+                            <input type="date" name="contractDate" id="eDate" class="form-control-custom" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">ملاحظة</label>
+                            <textarea name="notes" id="eNotes" class="form-control-custom" rows="2"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ التعديل</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger"><i class="bi bi-trash3 me-2"></i>تأكيد الحذف</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Delete" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="dId" />
+                <div class="modal-body">
+                    <p>هل أنت متأكد من حذف: <strong id="dName" class="text-danger"></strong>؟</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-delete"><i class="bi bi-trash3 me-1"></i>حذف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function openEdit(btn) {
+    document.getElementById('eId').value     = btn.dataset.id;
+    document.getElementById('eNum').value    = btn.dataset.num;
+    document.getElementById('eTitle').value  = btn.dataset.title;
+    document.getElementById('eDate').value   = btn.dataset.date;
+    document.getElementById('eMember').value = btn.dataset.member || "";
+    document.getElementById('eNotes').value  = btn.dataset.notes  || "";
+    new bootstrap.Modal(document.getElementById('editModal')).show();
+}
+function openDelete(btn) {
+    document.getElementById('dId').value = btn.dataset.id;
+    document.getElementById('dName').textContent = btn.dataset.name;
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+function toggleAtt(id) { document.getElementById("att-row-"+id).classList.toggle("d-none"); }
+</script>
+}

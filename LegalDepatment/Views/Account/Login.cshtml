@@ -1,0 +1,423 @@
+@model LoginVM
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تسجيل الدخول — الإدارة القانونية | شركة ليبيا للتأمين</title>
+    <link rel="icon" type="image/png" href="/img/logoLaw.png" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+        :root {
+            --o900: #1e2d0f;
+            --o800: #2c3d1a;
+            --o500: #556b2f;
+            --o400: #6b8c3a;
+            --o200: #b8d48a;
+            --accent:   #4a6528;
+            --accent-h: #2c3d1a;
+            --gold:     #c8a227;
+            --gold-l:   #e8cf7a;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Cairo', sans-serif;
+            background: #eef3e4;
+            overflow-x: hidden;
+        }
+
+        .login-page { width: 100%; min-height: 100vh; display: flex; align-items: stretch; }
+
+        /* ════════ الجانب الأيمن — الهوية ════════ */
+        .login-brand {
+            width: 46%;
+            background: linear-gradient(160deg, var(--o900) 0%, var(--o800) 55%, #3e5220 100%);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: 48px 40px; color: #fff;
+            position: relative; overflow: hidden;
+        }
+        /* نقش الخلفية */
+        .login-brand::before {
+            content: '';
+            position: absolute; inset: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+        /* هالات ضوئية متحركة */
+        .glow {
+            position: absolute; border-radius: 50%;
+            filter: blur(70px); opacity: .35; pointer-events: none;
+        }
+        .glow-1 { width: 340px; height: 340px; background: var(--gold); top: -100px; left: -80px; animation: drift 11s ease-in-out infinite alternate; }
+        .glow-2 { width: 280px; height: 280px; background: var(--o400); bottom: -60px; right: -60px; animation: drift 13s ease-in-out infinite alternate-reverse; }
+        @@keyframes drift {
+            from { transform: translate(0,0) scale(1); }
+            to   { transform: translate(40px,30px) scale(1.15); }
+        }
+
+        /* الشعار */
+        .brand-logo-ring {
+            position: relative; z-index: 1;
+            width: 190px; height: 190px; border-radius: 50%;
+            background: #fdfdf8;
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 26px;
+            box-shadow: 0 0 0 8px rgba(200,162,39,.25),
+                        0 0 0 16px rgba(200,162,39,.08),
+                        0 18px 50px rgba(0,0,0,.45);
+            animation: logoFloat 5s ease-in-out infinite;
+        }
+        .brand-logo-ring::after {
+            content: '';
+            position: absolute; inset: -8px; border-radius: 50%;
+            border: 2px dashed rgba(200,162,39,.5);
+            animation: spin 30s linear infinite;
+        }
+        @@keyframes spin { to { transform: rotate(360deg); } }
+        @@keyframes logoFloat {
+            0%,100% { transform: translateY(0); }
+            50%     { transform: translateY(-10px); }
+        }
+        .brand-logo-ring img {
+            width: 158px; height: 158px; object-fit: contain;
+            border-radius: 50%;
+        }
+
+        .brand-title {
+            position: relative; z-index: 1;
+            font-size: 28px; font-weight: 900; color: #fff;
+            margin-bottom: 4px; text-align: center; letter-spacing: .5px;
+        }
+        .brand-title .gold { color: var(--gold-l); }
+        .brand-sub {
+            position: relative; z-index: 1;
+            font-size: 13.5px; color: rgba(255,255,255,.65);
+            text-align: center; line-height: 1.9;
+        }
+        .brand-divider {
+            position: relative; z-index: 1;
+            width: 70px; height: 3px; border-radius: 4px;
+            background: linear-gradient(90deg, transparent, var(--gold), transparent);
+            margin: 22px 0;
+        }
+
+        .brand-features {
+            position: relative; z-index: 1;
+            list-style: none; padding: 0; margin: 0;
+            display: flex; flex-direction: column; gap: 13px;
+        }
+        .brand-features li {
+            display: flex; align-items: center; gap: 12px;
+            font-size: 13.5px; color: rgba(255,255,255,.8);
+            opacity: 0; animation: slideIn .5s ease forwards;
+        }
+        .brand-features li:nth-child(1) { animation-delay: .25s; }
+        .brand-features li:nth-child(2) { animation-delay: .4s; }
+        .brand-features li:nth-child(3) { animation-delay: .55s; }
+        .brand-features li:nth-child(4) { animation-delay: .7s; }
+        @@keyframes slideIn {
+            from { opacity: 0; transform: translateX(24px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+        .brand-features li i {
+            width: 34px; height: 34px; border-radius: 10px;
+            background: rgba(200,162,39,.15);
+            border: 1px solid rgba(200,162,39,.3);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 15px; color: var(--gold-l); flex-shrink: 0;
+        }
+        .brand-copy {
+            position: absolute; bottom: 18px; z-index: 1;
+            font-size: 11px; color: rgba(255,255,255,.4);
+        }
+
+        /* ════════ الجانب الأيسر — الفورم ════════ */
+        .login-form-wrap {
+            flex: 1;
+            display: flex; align-items: center; justify-content: center;
+            padding: 40px 24px;
+            position: relative;
+            background:
+                radial-gradient(ellipse at 80% 10%, rgba(200,162,39,.08), transparent 50%),
+                radial-gradient(ellipse at 15% 90%, rgba(107,140,58,.1), transparent 50%),
+                #eef3e4;
+        }
+        .login-card {
+            width: 100%; max-width: 430px;
+            background: rgba(255,255,255,.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,.9);
+            border-radius: 22px;
+            padding: 42px 38px;
+            box-shadow: 0 24px 70px rgba(44,61,26,.16);
+            animation: fadeUp .55s cubic-bezier(.21,.9,.35,1.1) both;
+            position: relative;
+        }
+        /* خيط ذهبي أعلى الكرت */
+        .login-card::before {
+            content: '';
+            position: absolute; top: 0; right: 38px; left: 38px; height: 3px;
+            border-radius: 0 0 6px 6px;
+            background: linear-gradient(90deg, transparent, var(--gold), transparent);
+        }
+        @@keyframes fadeUp {
+            from { opacity: 0; transform: translateY(28px) scale(.98); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .login-card-title {
+            font-size: 23px; font-weight: 900; color: var(--accent-h);
+            margin-bottom: 4px; display: flex; align-items: center; gap: 10px;
+        }
+        .login-card-title .t-ico {
+            width: 40px; height: 40px; border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent), var(--o400));
+            color: #fff; font-size: 18px;
+            display: inline-flex; align-items: center; justify-content: center;
+            box-shadow: 0 6px 16px rgba(74,101,40,.35);
+        }
+        .login-card-sub { font-size: 13px; color: #7a8a60; margin-bottom: 28px; }
+
+        .form-label-custom {
+            font-size: 13px; font-weight: 700;
+            color: var(--accent-h); margin-bottom: 6px; display: block;
+        }
+        .in-wrap { position: relative; }
+        .in-wrap > .in-ico {
+            position: absolute; right: 13px; top: 50%; transform: translateY(-50%);
+            color: var(--o400); font-size: 15px; pointer-events: none; transition: color .2s;
+        }
+        .in-wrap:focus-within > .in-ico { color: var(--gold); }
+        .form-input-custom {
+            width: 100%;
+            background: #f7faf1;
+            border: 1.5px solid #d4e4b4;
+            border-radius: 12px;
+            padding: 11px 40px 11px 14px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 14px; color: var(--accent-h);
+            transition: border-color .2s, box-shadow .2s, background .2s;
+            outline: none;
+        }
+        .form-input-custom:focus {
+            border-color: var(--accent); background: #fff;
+            box-shadow: 0 0 0 4px rgba(74,101,40,.12);
+        }
+        .pass-wrap .form-input-custom { padding-left: 40px; }
+        .pass-toggle {
+            position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+            background: none; border: none; padding: 0;
+            color: #9aaa80; cursor: pointer; font-size: 16px;
+        }
+        .pass-toggle:hover { color: var(--accent); }
+
+        .check-label {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 13px; color: #7a8a60; cursor: pointer; font-weight: 600;
+        }
+        .check-label input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
+
+        .btn-login {
+            width: 100%;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--o400) 100%);
+            background-size: 150% 150%;
+            color: #fff; border: none; border-radius: 12px;
+            padding: 13px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 15px; font-weight: 800;
+            cursor: pointer; margin-top: 8px;
+            box-shadow: 0 10px 26px rgba(74,101,40,.35);
+            transition: background-position .4s, transform .15s, box-shadow .3s;
+        }
+        .btn-login:hover {
+            background-position: 100% 100%;
+            box-shadow: 0 14px 32px rgba(74,101,40,.45);
+            transform: translateY(-1px);
+        }
+        .btn-login:active { transform: scale(.98); }
+
+        .login-links {
+            margin-top: 22px; font-size: 13px;
+            display: flex; flex-direction: column; gap: 10px; align-items: center;
+        }
+        .login-links a { color: var(--accent); text-decoration: none; font-weight: 700; }
+        .login-links a:hover { color: var(--gold); }
+        .login-links .divider { color: #aab896; font-size: 12px; }
+
+        .alert-login {
+            background: #fdf2f0; border: 1px solid #e8c0b8;
+            border-right: 3px solid #c0392b;
+            border-radius: 12px; padding: 12px 16px;
+            font-size: 13px; color: #a02020;
+            margin-bottom: 20px;
+            animation: shake .4s ease;
+        }
+        @@keyframes shake {
+            0%,100% { transform: translateX(0); }
+            25% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
+
+        /* شعار مصغر فوق الفورم للشاشات الصغيرة */
+        .mini-logo { display: none; }
+
+        @@media (max-width: 768px) {
+            .login-brand { display: none; }
+            .mini-logo {
+                display: flex; justify-content: center; margin-bottom: 18px;
+            }
+            .mini-logo img {
+                width: 96px; height: 96px; object-fit: contain;
+                border-radius: 50%; background: #fdfdf8; padding: 8px;
+                box-shadow: 0 0 0 5px rgba(200,162,39,.2), 0 10px 26px rgba(44,61,26,.2);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-page">
+
+    <!-- الجانب الأيمن: الهوية -->
+    <div class="login-brand">
+        <div class="glow glow-1"></div>
+        <div class="glow glow-2"></div>
+
+        <div class="brand-logo-ring">
+            <img src="/img/logoLaw.png" alt="شركة ليبيا للتأمين" />
+        </div>
+
+        <div class="brand-title">الإدارة <span class="gold">القانونية</span></div>
+        <div class="brand-sub">شركة ليبيا للتأمين — Libya Insurance Co.<br />منظومة إدارة القضايا والعقود والاستشارات</div>
+
+        <div class="brand-divider"></div>
+
+        <ul class="brand-features">
+            <li><i class="bi bi-briefcase-fill"></i>إدارة القضايا والمحاكم</li>
+            <li><i class="bi bi-file-earmark-text-fill"></i>العقود والآراء القانونية</li>
+            <li><i class="bi bi-people-fill"></i>إدارة الأعضاء والمحامين</li>
+            <li><i class="bi bi-graph-up-arrow"></i>التقارير والإحصائيات</li>
+        </ul>
+
+        <div class="brand-copy">© @DateTime.Now.Year الإدارة القانونية — جميع الحقوق محفوظة</div>
+    </div>
+
+    <!-- الجانب الأيسر: الفورم -->
+    <div class="login-form-wrap">
+        <div class="login-card">
+
+            <div class="mini-logo">
+                <img src="/img/logoLaw.png" alt="شركة ليبيا للتأمين" />
+            </div>
+
+            <div class="login-card-title">
+                <span class="t-ico"><i class="bi bi-shield-lock"></i></span>
+                تسجيل الدخول
+            </div>
+            <div class="login-card-sub">أهلاً بعودتك — أدخل بياناتك للوصول إلى النظام</div>
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert-login">
+                    <i class="bi bi-exclamation-circle me-1"></i>@ViewBag.Error
+                </div>
+            }
+
+            <form asp-action="Login" method="post" id="loginForm">
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="All" class="alert-login"></div>
+
+                <div class="mb-3">
+                    <label class="form-label-custom">البريد الإلكتروني</label>
+                    <div class="in-wrap">
+                        <i class="bi bi-envelope in-ico"></i>
+                        <input asp-for="Email" type="email"
+                               class="form-input-custom"
+                               placeholder="example@company.ly"
+                               autocomplete="username" dir="ltr" style="text-align:left" />
+                    </div>
+                    <span asp-validation-for="Email" class="text-danger" style="font-size:12px"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label-custom">كلمة المرور</label>
+                    <div class="in-wrap pass-wrap">
+                        <i class="bi bi-key in-ico"></i>
+                        <input asp-for="Password" type="password" id="passInput"
+                               class="form-input-custom"
+                               placeholder="••••••••"
+                               autocomplete="current-password" />
+                        <button type="button" class="pass-toggle" id="passToggle" tabindex="-1"
+                                onclick="togglePass()">
+                            <i class="bi bi-eye-slash" id="passIcon"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger" style="font-size:12px"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label class="check-label">
+                        <input asp-for="RememberMe" type="checkbox" />
+                        تذكرني
+                    </label>
+                </div>
+
+                <button type="submit" class="btn-login" id="loginBtn">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>دخول
+                </button>
+            </form>
+
+            <div class="login-links">
+                <a asp-action="ForgotPassword">
+                    <i class="bi bi-key me-1"></i>نسيت كلمة المرور؟
+                </a>
+                <span class="divider">أو</span>
+                <span style="color:#7a8a60">
+                    ليس لديك حساب؟
+                    <a asp-action="Register" asp-controller="Account">إنشاء حساب</a>
+                </span>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function togglePass() {
+        const input = document.getElementById('passInput');
+        const icon  = document.getElementById('passIcon');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.className = 'bi bi-eye';
+        } else {
+            input.type = 'password';
+            icon.className = 'bi bi-eye-slash';
+        }
+    }
+
+    // إخفاء validation summary الفارغة
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.alert-login').forEach(el => {
+            if (!el.textContent.trim()) el.style.display = 'none';
+        });
+    });
+
+    // مؤشر تحميل على زر الدخول
+    document.getElementById('loginForm').addEventListener('submit', function () {
+        const btn = document.getElementById('loginBtn');
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>جاري الدخول...';
+        btn.style.opacity = '.85';
+    });
+</script>
+</body>
+</html>

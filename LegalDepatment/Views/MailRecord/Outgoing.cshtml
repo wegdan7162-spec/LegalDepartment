@@ -1,0 +1,177 @@
+@model List<LegalDepatment.Models.Entities.MailRecord>
+@using LegalDepatment.ViewModels
+@{
+    ViewData["Title"] = "سجل الصادر";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    string direction = "صادر";
+}
+
+<style>
+.reg-hero{background:linear-gradient(135deg,#2980b9 0%,#5dade2 100%);border-radius:18px;padding:22px 28px;display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:14px;}
+.reg-hero-left{display:flex;align-items:center;gap:16px;}
+.reg-hero-icon{width:56px;height:56px;background:rgba(255,255,255,.25);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;}
+.reg-hero-title{font-size:20px;font-weight:900;color:#fff;}
+.reg-hero-sub{font-size:12px;color:rgba(255,255,255,.85);margin-top:3px;}
+.reg-hero-stat .sv{font-size:28px;font-weight:900;color:#fff;}
+.reg-hero-stat .sl{font-size:11px;color:rgba(255,255,255,.8);font-weight:600;}
+.btn-hero{background:#fff;color:#2980b9;border:none;padding:9px 20px;border-radius:10px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:7px;text-decoration:none;transition:all .2s;}
+.btn-hero:hover{background:rgba(255,255,255,.85);}
+.btn-hero-outline{background:rgba(255,255,255,.15);color:#fff;border:1.5px solid rgba(255,255,255,.5);padding:8px 16px;border-radius:10px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;text-decoration:none;transition:all .2s;}
+.btn-hero-outline:hover{background:rgba(255,255,255,.25);color:#fff;}
+.form-panel{background:var(--card-bg);border:1.5px solid #aed6f1;border-radius:16px;padding:24px;margin-bottom:18px;box-shadow:0 4px 24px rgba(41,128,185,.1);}
+.form-panel-title{font-size:14px;font-weight:800;color:#2980b9;margin-bottom:18px;display:flex;align-items:center;gap:8px;border-bottom:1.5px solid #d6eaf8;padding-bottom:12px;}
+.fg{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+@@media(max-width:1000px){.fg{grid-template-columns:repeat(2,1fr);}}
+@@media(max-width:640px){.fg{grid-template-columns:1fr;}}
+.fg-wide{grid-column:span 2;} .fg-full{grid-column:1/-1;}
+.fl{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px;}
+.fi{width:100%;padding:8px 12px;border:1.5px solid var(--input-border);border-radius:10px;background:var(--input-bg);color:var(--body-c);font-family:'Cairo',sans-serif;font-size:13px;transition:border-color .2s;}
+.fi:focus{outline:none;border-color:#2980b9;box-shadow:0 0 0 3px rgba(41,128,185,.12);}
+.form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;padding-top:14px;border-top:1px solid var(--card-border);}
+.card-box{background:var(--card-bg);border:1px solid var(--card-border);border-radius:16px;box-shadow:var(--card-shadow);overflow:hidden;}
+.legal-tbl{width:100%;border-collapse:collapse;font-size:13px;}
+.legal-tbl thead th{color:var(--muted);font-weight:700;font-size:11.5px;padding:12px 14px;border-bottom:1.5px solid var(--card-border);white-space:nowrap;background:var(--input-bg);}
+.legal-tbl tbody td{padding:11px 14px;border-bottom:1px solid var(--card-border);color:var(--body-c);vertical-align:middle;}
+.legal-tbl tbody tr:last-child td{border-bottom:none;}
+.legal-tbl tbody tr:hover{background:rgba(41,128,185,.04);}
+.td-num{font-weight:800;color:#2980b9;}
+.att-row td{background:var(--input-bg);}
+.btn-action{border:none;background:none;cursor:pointer;width:30px;height:30px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;transition:all .15s;}
+.btn-edit{color:#2980b9;} .btn-edit:hover{background:rgba(41,128,185,.1);}
+.btn-del{color:var(--danger);} .btn-del:hover{background:rgba(224,82,82,.1);}
+.btn-att{color:#27ae60;} .btn-att:hover{background:rgba(39,174,96,.1);}
+.filter-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+.btn-p{background:var(--accent);color:#fff;border:none;padding:8px 18px;border-radius:10px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;text-decoration:none;transition:background .2s;}
+.btn-p:hover{background:var(--accent-h);color:#fff;}
+.btn-cancel{background:var(--input-bg);color:var(--body-c);border:1.5px solid var(--input-border);padding:8px 16px;border-radius:10px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;}
+.btn-delete{background:var(--danger);color:#fff;border:none;padding:8px 18px;border-radius:10px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;cursor:pointer;}
+</style>
+
+<div class="container-fluid content-area">
+
+<div class="reg-hero">
+    <div class="reg-hero-left">
+        <a href="@Url.Action("Registers","Dashboard")" style="color:#fff;font-size:20px;text-decoration:none;margin-left:8px;opacity:.8;"><i class="bi bi-arrow-right"></i></a>
+        <div class="reg-hero-icon"><i class="bi bi-send"></i></div>
+        <div>
+            <div class="reg-hero-title">سجل الصادر</div>
+            <div class="reg-hero-sub">المراسلات الصادرة من الإدارة القانونية</div>
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+        <div class="reg-hero-stat text-center">
+            <div class="sv">@ViewBag.Total</div><div class="sl">إجمالي الصادر</div>
+        </div>
+        <a href="@Url.Action("Incoming","MailRecord")" class="btn-hero-outline"><i class="bi bi-inbox"></i> سجل الوارد</a>
+        <button class="btn-hero" type="button" data-bs-toggle="collapse" data-bs-target="#formPanel">
+            <i class="bi bi-plus-lg"></i> إضافة بريد
+        </button>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{<div class="alert alert-success alert-dismissible fade show mb-3" role="alert"><i class="bi bi-check-circle me-2"></i>@TempData["Success"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>}
+
+<div class="collapse" id="formPanel">
+    <div class="form-panel">
+        <div class="form-panel-title"><i class="bi bi-send"></i><span id="formTitle">إضافة بريد صادر</span></div>
+        <form asp-action="Save" asp-controller="MailRecord" method="post" id="mainForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="fId" value="@Guid.Empty" />
+            <input type="hidden" name="direction" value="صادر" />
+            <div class="fg">
+                <div><div class="fl">رقم البريد <span class="text-danger">*</span></div><input class="fi" name="mailNumber" id="fMailNum" required /></div>
+                <div><div class="fl">تاريخ البريد</div><input type="date" class="fi" name="mailDate" id="fMailDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" /></div>
+                <div class="fg-wide"><div class="fl">الموضوع <span class="text-danger">*</span></div><input class="fi" name="subject" id="fSubject" required /></div>
+                <div><div class="fl">إلى (الجهة المُرسَل إليها)</div><input class="fi" name="fromTo" id="fFromTo" placeholder="اسم الجهة أو الشخص" /></div>
+                <div><div class="fl">معالَج بواسطة</div><input class="fi" name="handledBy" id="fHandledBy" /></div>
+                <div class="fg-full"><div class="fl">ملاحظات</div><textarea class="fi" name="notes" id="fNotes" rows="2"></textarea></div>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn-cancel" data-bs-toggle="collapse" data-bs-target="#formPanel" onclick="resetForm()">إلغاء</button>
+                <button type="submit" class="btn-p"><i class="bi bi-save2"></i> <span id="saveLabel">حفظ</span></button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<form method="get" class="filter-bar">
+    <input type="text" name="search" value="@ViewBag.Search" class="fi" style="max-width:300px" placeholder="بحث برقم البريد أو الموضوع..." />
+    <button type="submit" class="btn-p"><i class="bi bi-search"></i> بحث</button>
+    <a asp-action="Outgoing" class="btn-cancel">مسح</a>
+</form>
+
+<div class="card-box">
+    <table class="legal-tbl">
+        <thead><tr>
+            <th>#</th><th>رقم البريد</th><th>تاريخ البريد</th><th>الموضوع</th>
+            <th>الجهة المُرسَل إليها</th><th>معالَج بواسطة</th><th>ملاحظات</th>
+            <th class="text-center">إجراءات</th>
+        </tr></thead>
+        <tbody>
+        @{ int i = 0; }
+        @foreach (var item in Model)
+        {
+            i++;
+            <tr>
+                <td class="text-muted small">@i</td>
+                <td class="td-num">@item.MailNumber</td>
+                <td class="small text-muted">@item.MailDate.ToString("dd/MM/yyyy")</td>
+                <td>@item.Subject</td>
+                <td>@(item.FromTo ?? "—")</td>
+                <td>@(item.HandledBy ?? "—")</td>
+                <td class="small text-muted">@(item.Notes?.Length > 40 ? item.Notes[..40] + "..." : item.Notes ?? "—")</td>
+                <td class="text-center" style="white-space:nowrap">
+                    <button class="btn-action btn-edit" title="تعديل"
+                        onclick="editRow('@item.Id','@Html.Raw(item.MailNumber.Replace("'","\\\'"))','@item.MailDate.ToString("yyyy-MM-dd")','@Html.Raw(item.Subject.Replace("'","\\\'"))','@Html.Raw((item.FromTo??"").Replace("'","\\\'"))','@Html.Raw((item.HandledBy??"").Replace("'","\\\'"))','@Html.Raw((item.Notes??"").Replace("'","\\\'"))')">
+                        <i class="bi bi-pencil-square"></i>
+                    </button>
+                    <button class="btn-action btn-del" data-id="@item.Id" data-name="@item.MailNumber" onclick="openDel(this)"><i class="bi bi-trash3"></i></button>
+                    <button class="btn-action btn-att" onclick="toggleAtt('@item.Id')"><i class="bi bi-paperclip"></i></button>
+                </td>
+            </tr>
+            <tr class="att-row d-none" id="att-row-@item.Id">
+                <td colspan="8" class="p-3">
+                    <partial name="Partial/_Attachments" model='new AttachmentVM { EntityType="MailRecord", EntityId=item.Id }' />
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    @if (!Model.Any())
+    {<div class="empty-state" style="padding:40px;text-align:center;"><i class="bi bi-send fs-1 d-block mb-2 text-muted"></i><span class="text-muted">لا توجد بريد صادر مسجّل بعد.</span></div>}
+</div>
+</div>
+
+<div class="modal fade" id="delModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header"><h5 class="modal-title text-danger"><i class="bi bi-trash3 me-2"></i>تأكيد الحذف</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <form asp-action="Delete" asp-controller="MailRecord" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="delId" />
+                <div class="modal-body">هل أنت متأكد من حذف البريد: <strong id="delName" class="text-danger"></strong>؟</div>
+                <div class="modal-footer"><button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button><button type="submit" class="btn-delete"><i class="bi bi-trash3 me-1"></i>حذف</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function resetForm(){document.getElementById('fId').value='@Guid.Empty';document.getElementById('mainForm').reset();document.getElementById('formTitle').textContent='إضافة بريد صادر';document.getElementById('saveLabel').textContent='حفظ';}
+function editRow(id,num,dt,subj,ft,hb,notes){
+    document.getElementById('fId').value=id;
+    document.getElementById('fMailNum').value=num; document.getElementById('fMailDate').value=dt;
+    document.getElementById('fSubject').value=subj; document.getElementById('fFromTo').value=ft;
+    document.getElementById('fHandledBy').value=hb; document.getElementById('fNotes').value=notes;
+    document.getElementById('formTitle').textContent='تعديل: '+num;
+    document.getElementById('saveLabel').textContent='حفظ التعديل';
+    var p=document.getElementById('formPanel');
+    if(!p.classList.contains('show')) new bootstrap.Collapse(p).show();
+    p.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function openDel(btn){document.getElementById('delId').value=btn.dataset.id;document.getElementById('delName').textContent=btn.dataset.name;new bootstrap.Modal(document.getElementById('delModal')).show();}
+function toggleAtt(id){document.getElementById('att-row-'+id).classList.toggle('d-none');}
+</script>
+}

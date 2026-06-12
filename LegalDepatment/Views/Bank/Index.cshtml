@@ -1,0 +1,315 @@
+@model List<LegalDepatment.Models.Entities.Bank>
+@using LegalDepatment.ViewModels
+
+@{
+    ViewData["Title"] = "المصارف";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<style>
+.btn-branches{color:#8e44ad;}
+.btn-branches:hover{background:rgba(142,68,173,.1);}
+</style>
+
+<div class="container-fluid content-area">
+
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-bank me-2"></i>المصارف</h4>
+            <small class="text-muted">الإجمالي: <strong>@Model.Count</strong></small>
+        </div>
+        <button class="btn-p" data-bs-toggle="modal" data-bs-target="#addModal">
+            <i class="bi bi-plus-lg"></i> إضافة
+        </button>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+            <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card-box">
+        <table class="legal-tbl">
+            <thead>
+                <tr>
+                    <th style="width:50px">#</th>
+                    <th style="width:90px">الكود</th>
+                    <th>المصرف</th>
+                    <th>تاريخ الإضافة</th>
+                    <th class="text-center" style="width:160px">إجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int i = 0; }
+                @foreach (var item in Model)
+                {
+                    i++;
+                    <tr>
+                        <td class="td-num">@i</td>
+                        <td class="td-num">@(item.Code ?? "—")</td>
+                        <td class="fw-semibold">
+                            @item.BankName
+                            <span class="badge rounded-pill text-bg-light ms-2" style="font-size:10px;">@item.Branches.Count فرع</span>
+                        </td>
+                        <td class="text-muted small">@item.CreatedDateLocalTime</td>
+                        <td class="text-center">
+                            <button class="btn-action btn-branches"
+                                    onclick="toggleBranches('@item.Id')" title="الفروع">
+                                <i class="bi bi-diagram-3"></i>
+                            </button>
+                            <button class="btn-action btn-edit"
+                                    data-id="@item.Id" data-name="@item.BankName" data-code="@item.Code"
+                                    onclick="openEdit(this)" title="تعديل">
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+                            <button class="btn-action btn-del"
+                                    data-id="@item.Id" data-name="@item.BankName"
+                                    onclick="openDelete(this)" title="حذف">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                            <button class="btn-action btn-att"
+                                    onclick="toggleAtt('@item.Id')" title="المرفقات">
+                                <i class="bi bi-paperclip"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="att-row d-none" id="branches-row-@item.Id">
+                        <td colspan="4" class="p-3">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <strong style="font-size:13px;"><i class="bi bi-diagram-3 me-1"></i>فروع @item.BankName</strong>
+                                <div class="d-flex gap-2 align-items-center">
+                                    <form asp-action="BranchCreate" method="post" class="d-flex gap-2">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="bankId" value="@item.Id" />
+                                        <input type="text" name="branchCode" class="form-control-custom" style="max-width:110px;"
+                                               placeholder="كود الفرع" />
+                                        <input type="text" name="branchName" class="form-control-custom" style="min-width:220px;"
+                                               placeholder="اسم الفرع الجديد..." required />
+                                        <button type="submit" class="btn-p" style="white-space:nowrap;"><i class="bi bi-plus-lg"></i> إضافة فرع</button>
+                                    </form>
+                                    <button type="button" class="btn-cancel" style="white-space:nowrap;"
+                                            onclick="toggleBranches('@item.Id')" title="إغلاق">
+                                        <i class="bi bi-x-lg me-1"></i>إلغاء
+                                    </button>
+                                </div>
+                            </div>
+                            @if (item.Branches.Any())
+                            {
+                                <table class="legal-tbl">
+                                    <thead><tr><th style="width:50px">#</th><th style="width:100px">كود الفرع</th><th>الفرع</th><th class="text-center" style="width:110px">إجراءات</th></tr></thead>
+                                    <tbody>
+                                    @{ int j = 0; }
+                                    @foreach (var br in item.Branches.OrderBy(x => x.Code).ThenBy(x => x.BranchName))
+                                    {
+                                        j++;
+                                        <tr>
+                                            <td class="text-muted small">@j</td>
+                                            <td class="td-num">@(br.Code ?? "—")</td>
+                                            <td>@br.BranchName</td>
+                                            <td class="text-center">
+                                                <button class="btn-action btn-edit"
+                                                        data-id="@br.Id" data-name="@br.BranchName" data-code="@br.Code"
+                                                        onclick="openBranchEdit(this)" title="تعديل الفرع">
+                                                    <i class="bi bi-pencil-square"></i>
+                                                </button>
+                                                <button class="btn-action btn-del"
+                                                        data-id="@br.Id" data-name="@br.BranchName"
+                                                        onclick="openBranchDelete(this)" title="حذف الفرع">
+                                                    <i class="bi bi-trash3"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                    </tbody>
+                                </table>
+                            }
+                            else
+                            { <div class="text-muted small">لا توجد فروع مضافة لهذا المصرف بعد.</div> }
+                        </td>
+                    </tr>
+                    <tr class="att-row d-none" id="att-row-@item.Id">
+                        <td colspan="4" class="p-3">
+                            <partial name="Partial/_Attachments"
+                                     model='new AttachmentVM { EntityType="Bank", EntityId=item.Id }' />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (!Model.Any())
+        {
+            <div class="empty-state">
+                <i class="bi bi-bank fs-1 text-muted d-block mb-2"></i>
+                <span class="text-muted">لا توجد بيانات مضافة بعد.</span>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Add Modal -->
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>إضافة المصرف جديد</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <label class="form-label fw-semibold">المصرف <span class="text-danger">*</span></label>
+                    <input type="text" name="bankName" class="form-control-custom"
+                           placeholder="أدخل المصرف" required autofocus />
+                    <label class="form-label fw-semibold mt-3">كود المصرف</label>
+                    <input type="text" name="bankCode" class="form-control-custom"
+                           placeholder="مثال: 001" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>تعديل المصرف</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="editId" />
+                <div class="modal-body">
+                    <label class="form-label fw-semibold">المصرف <span class="text-danger">*</span></label>
+                    <input type="text" name="bankName" id="editName" class="form-control-custom" required />
+                    <label class="form-label fw-semibold mt-3">كود المصرف</label>
+                    <input type="text" name="bankCode" id="editCode" class="form-control-custom" placeholder="مثال: 001" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ التعديل</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Branch Edit Modal -->
+<div class="modal fade" id="branchEditModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>تعديل الفرع</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="BranchEdit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="branchEditId" />
+                <div class="modal-body">
+                    <label class="form-label fw-semibold">اسم الفرع <span class="text-danger">*</span></label>
+                    <input type="text" name="branchName" id="branchEditName" class="form-control-custom" required />
+                    <label class="form-label fw-semibold mt-3">كود الفرع</label>
+                    <input type="text" name="branchCode" id="branchEditCode" class="form-control-custom" placeholder="مثال: 00121" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ التعديل</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Branch Delete Modal -->
+<div class="modal fade" id="branchDeleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger"><i class="bi bi-trash3 me-2"></i>تأكيد حذف الفرع</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="BranchDelete" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="branchDeleteId" />
+                <div class="modal-body">
+                    <p>هل أنت متأكدة من حذف الفرع: <strong id="branchDeleteName" class="text-danger"></strong>؟</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-delete"><i class="bi bi-trash3 me-1"></i>حذف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger"><i class="bi bi-trash3 me-2"></i>تأكيد الحذف</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Delete" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="deleteId" />
+                <div class="modal-body">
+                    <p>هل أنت متأكد من حذف: <strong id="deleteName" class="text-danger"></strong>؟</p>
+                    <small class="text-muted">لا يمكن التراجع عن هذا الإجراء.</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-delete"><i class="bi bi-trash3 me-1"></i>حذف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function openEdit(btn) {
+    document.getElementById("editId").value   = btn.dataset.id;
+    document.getElementById("editName").value = btn.dataset.name;
+    document.getElementById("editCode").value = btn.dataset.code || '';
+    new bootstrap.Modal(document.getElementById("editModal")).show();
+}
+function openDelete(btn) {
+    document.getElementById("deleteId").value         = btn.dataset.id;
+    document.getElementById("deleteName").textContent = btn.dataset.name;
+    new bootstrap.Modal(document.getElementById("deleteModal")).show();
+}
+function toggleAtt(id) {
+    document.getElementById("att-row-" + id).classList.toggle("d-none");
+}
+function toggleBranches(id) {
+    var row = document.getElementById("branches-row-" + id);
+    var wasOpen = !row.classList.contains("d-none");
+    // إغلاق أي لوحة فروع مفتوحة قبل فتح الجديدة
+    document.querySelectorAll("[id^='branches-row-']").forEach(function (r) {
+        r.classList.add("d-none");
+    });
+    if (!wasOpen) row.classList.remove("d-none");
+}
+function openBranchEdit(btn) {
+    document.getElementById("branchEditId").value   = btn.dataset.id;
+    document.getElementById("branchEditName").value = btn.dataset.name;
+    document.getElementById("branchEditCode").value = btn.dataset.code || '';
+    new bootstrap.Modal(document.getElementById("branchEditModal")).show();
+}
+function openBranchDelete(btn) {
+    document.getElementById("branchDeleteId").value         = btn.dataset.id;
+    document.getElementById("branchDeleteName").textContent = btn.dataset.name;
+    new bootstrap.Modal(document.getElementById("branchDeleteModal")).show();
+}
+</script>
+}

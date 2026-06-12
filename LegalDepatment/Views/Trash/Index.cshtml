@@ -1,0 +1,250 @@
+@model List<LegalDepatment.Models.Entities.DeletedRecord>
+@using LegalDepatment.Classes
+@{
+    ViewData["Title"] = "سلة المحذوفات";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+
+    var groups      = TrashTypes.Groups;
+    string? activeGroup = ViewBag.GroupFilter as string;
+    string? typeFilter  = ViewBag.TypeFilter  as string;
+    string? search      = ViewBag.Search      as string;
+    var allRecords  = ViewBag.AllRecords as List<LegalDepatment.Models.Entities.DeletedRecord>
+                     ?? new List<LegalDepatment.Models.Entities.DeletedRecord>();
+}
+
+<div class="container-fluid content-area">
+
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-trash3 me-2"></i>سلة المحذوفات</h4>
+            <small class="text-muted">الإجمالي: <strong>@allRecords.Count</strong> عنصر محذوف</small>
+        </div>
+        @if (allRecords.Any())
+        {
+            <form asp-action="EmptyAll" method="post"
+                  onsubmit="return confirm('⚠ سيتم حذف جميع السجلات نهائياً. هل أنت متأكد؟')">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn-delete">
+                    <i class="bi bi-trash3-fill me-1"></i> إفراغ السلة
+                </button>
+            </form>
+        }
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-3">
+            <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @* تبويبات المجموعات *@
+    <div class="group-tabs mb-3">
+        <a href="@Url.Action("Index", new { search })"
+           class="gtab @(string.IsNullOrEmpty(activeGroup) ? "active" : "")">
+            <i class="bi bi-grid me-1"></i>الكل
+            <span class="gtab-count">@allRecords.Count</span>
+        </a>
+        @foreach (var grp in groups)
+        {
+            int cnt = allRecords.Count(r => grp.Value.Contains(r.EntityType));
+            <a href="@Url.Action("Index", new { groupFilter = grp.Key, search })"
+               class="gtab @(activeGroup == grp.Key ? "active" : "")">
+                @grp.Key
+                <span class="gtab-count">@cnt</span>
+            </a>
+        }
+    </div>
+
+    @* بحث + فلتر النوع الفرعي *@
+    <form method="get" class="d-flex gap-2 mb-3 flex-wrap align-items-center">
+        @if (!string.IsNullOrEmpty(activeGroup))
+        {
+            <input type="hidden" name="groupFilter" value="@activeGroup" />
+        }
+        <input type="text" name="search" value="@search"
+               class="form-control-custom" style="max-width:260px" placeholder="بحث..." />
+        @{
+            var subTypes = string.IsNullOrEmpty(activeGroup)
+                ? (ViewBag.EntityTypes as List<string> ?? new List<string>())
+                : (groups.ContainsKey(activeGroup) ? groups[activeGroup].ToList() : new List<string>());
+        }
+        @if (subTypes.Any())
+        {
+            <select name="entityType" class="form-control-custom" style="max-width:220px">
+                <option value="">-- كل الأنواع --</option>
+                @foreach (var t in subTypes)
+                {
+                    <option value="@t" selected="@(typeFilter == t ? "selected" : null)">@t</option>
+                }
+            </select>
+        }
+        <button type="submit" class="btn-p">بحث</button>
+        @if (!string.IsNullOrEmpty(typeFilter) || !string.IsNullOrEmpty(search))
+        {
+            <a href="@Url.Action("Index", new { groupFilter = activeGroup })" class="btn-cancel">مسح</a>
+        }
+    </form>
+
+    @if (!string.IsNullOrEmpty(typeFilter) || !string.IsNullOrEmpty(search))
+    {
+        @* نتائج البحث/الفلتر مباشرةً *@
+        <div class="card-box">
+            @await Html.PartialAsync("_TrashTable", Model)
+        </div>
+        @if (!Model.Any())
+        {
+            <div class="empty-state">
+                <i class="bi bi-search fs-1 text-muted d-block mb-2"></i>
+                <span class="text-muted">لا توجد نتائج مطابقة.</span>
+            </div>
+        }
+    }
+    else if (string.IsNullOrEmpty(activeGroup))
+    {
+        @* عرض كل المجموعات *@
+        @foreach (var grp in groups)
+        {
+            var grpRecords = allRecords.Where(r => grp.Value.Contains(r.EntityType))
+                                       .OrderByDescending(r => r.DeletedAt).ToList();
+            if (!grpRecords.Any()) { continue; }
+
+            string grpId = "grp_" + Math.Abs(grp.Key.GetHashCode()).ToString();
+            <div class="section-group mb-4">
+                <div class="section-header" data-bs-toggle="collapse" data-bs-target="#@grpId" style="cursor:pointer">
+                    <span><i class="bi bi-folder2-open me-2"></i>@grp.Key</span>
+                    <span class="badge-count">@grpRecords.Count سجل</span>
+                    <i class="bi bi-chevron-down chevron-icon"></i>
+                </div>
+                <div class="collapse show" id="@grpId">
+                    <div class="card-box" style="border-radius:0 0 10px 10px; margin-top:0; border-top:none">
+                        @await Html.PartialAsync("_TrashTable", grpRecords)
+                    </div>
+                </div>
+            </div>
+        }
+        @if (!allRecords.Any())
+        {
+            <div class="empty-state">
+                <i class="bi bi-trash3 fs-1 text-muted d-block mb-2"></i>
+                <span class="text-muted">سلة المحذوفات فارغة.</span>
+            </div>
+        }
+    }
+    else
+    {
+        @* عرض مجموعة واحدة مقسّمة حسب النوع الفرعي *@
+        @if (groups.ContainsKey(activeGroup))
+        {
+            @foreach (var typeName in groups[activeGroup])
+            {
+                var typeRecords = allRecords.Where(r => r.EntityType == typeName)
+                                            .OrderByDescending(r => r.DeletedAt).ToList();
+                if (!typeRecords.Any()) { continue; }
+
+                string tid = "type_" + Math.Abs(typeName.GetHashCode()).ToString();
+                <div class="section-group mb-3">
+                    <div class="section-header sub" data-bs-toggle="collapse" data-bs-target="#@tid" style="cursor:pointer">
+                        <span><i class="bi bi-tag me-2"></i>@typeName</span>
+                        <span class="badge-count">@typeRecords.Count</span>
+                        <i class="bi bi-chevron-down chevron-icon"></i>
+                    </div>
+                    <div class="collapse show" id="@tid">
+                        <div class="card-box" style="border-radius:0 0 10px 10px; margin-top:0; border-top:none">
+                            @await Html.PartialAsync("_TrashTable", typeRecords)
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        @if (!Model.Any())
+        {
+            <div class="empty-state">
+                <i class="bi bi-trash3 fs-1 text-muted d-block mb-2"></i>
+                <span class="text-muted">لا توجد سجلات في هذه المجموعة.</span>
+            </div>
+        }
+    }
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger"><i class="bi bi-trash3 me-2"></i>تأكيد الحذف النهائي</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Delete" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="dId" />
+                <div class="modal-body">
+                    <p>هل أنت متأكد من الحذف النهائي لـ: <strong id="dName" class="text-danger"></strong>؟</p>
+                    <small class="text-muted">لا يمكن التراجع عن هذا الإجراء.</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-delete"><i class="bi bi-trash3 me-1"></i>حذف نهائي</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+<style>
+.group-tabs { display:flex; gap:8px; flex-wrap:wrap; }
+.gtab {
+    display:inline-flex; align-items:center; gap:6px;
+    padding:6px 14px; border-radius:20px; font-size:13px; font-weight:600;
+    background:var(--card-bg); border:1px solid var(--card-border);
+    color:var(--body-c); text-decoration:none; transition:.2s;
+}
+.gtab:hover { background:rgba(107,140,58,.1); color:var(--accent); }
+.gtab.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+.gtab-count {
+    border-radius:10px; padding:1px 7px; font-size:11px;
+    background:rgba(107,140,58,.15); color:var(--accent);
+}
+.gtab.active .gtab-count { background:rgba(255,255,255,.3); color:#fff; }
+.section-header {
+    display:flex; align-items:center; gap:8px;
+    background:linear-gradient(135deg,rgba(107,140,58,.15),rgba(107,140,58,.05));
+    border:1px solid var(--card-border); border-radius:10px 10px 0 0;
+    padding:10px 16px; font-weight:700; color:var(--accent); font-size:14px;
+    border-bottom:none;
+}
+.section-header.sub { background:rgba(107,140,58,.07); font-size:13px; font-weight:600; }
+.badge-count {
+    background:var(--accent); color:#fff; border-radius:12px;
+    padding:2px 10px; font-size:12px; margin-inline-start:auto;
+}
+.badge-type {
+    background:rgba(107,140,58,.12); color:var(--accent);
+    border:1px solid rgba(107,140,58,.2); border-radius:20px;
+    padding:2px 10px; font-size:11px; font-weight:600;
+}
+.chevron-icon { transition:.3s; margin-inline-start:4px; }
+</style>
+}
+
+@section Scripts {
+<script>
+function openDelete(btn) {
+    document.getElementById('dId').value = btn.dataset.id;
+    document.getElementById('dName').textContent = btn.dataset.name;
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+document.querySelectorAll('[data-bs-toggle="collapse"]').forEach(el => {
+    const target = document.querySelector(el.getAttribute('data-bs-target'));
+    if (!target) return;
+    target.addEventListener('hide.bs.collapse', () => {
+        el.querySelector('.chevron-icon')?.style.setProperty('transform','rotate(-90deg)');
+    });
+    target.addEventListener('show.bs.collapse', () => {
+        el.querySelector('.chevron-icon')?.style.setProperty('transform','rotate(0deg)');
+    });
+});
+</script>
+}

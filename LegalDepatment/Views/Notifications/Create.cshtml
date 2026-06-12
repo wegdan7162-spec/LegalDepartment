@@ -1,0 +1,126 @@
+@{
+    Layout = "_LayoutDashboard";
+    ViewData["Title"] = "إنشاء إشعار جديد";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0">
+            <div class="card-header border-0 pt-4 pb-3 px-4"
+                 style="background:linear-gradient(135deg,var(--o700),var(--o500))">
+                <h5 class="fw-bold text-white mb-0">
+                    <i class="bi bi-send-plus-fill me-2"></i>إنشاء إشعار جديد
+                </h5>
+            </div>
+            <div class="card-body p-4">
+
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success">@TempData["Success"]</div>
+                }
+
+                <form method="post" action="@Url.Action("Create","Notifications")">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">العنوان <span class="text-danger">*</span></label>
+                        <input name="title" class="form-control" required maxlength="200"
+                               placeholder="عنوان الإشعار..." />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">الرسالة <span class="text-danger">*</span></label>
+                        <textarea name="message" class="form-control" rows="3" required maxlength="500"
+                                  placeholder="نص الإشعار..."></textarea>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">نوع الإشعار</label>
+                            <select name="type" class="form-select">
+                                <option value="1">دعوى جديدة</option>
+                                <option value="2">جلسة قادمة</option>
+                                <option value="3">حكم صادر</option>
+                                <option value="4">طعن جديد</option>
+                                <option value="5">استشارة قانونية</option>
+                                <option value="6">يحتاج موافقة</option>
+                                <option value="7">تقرير شهري</option>
+                                <option value="8">صك خزينة</option>
+                                <option value="9">حركة مستخدم</option>
+                                <option value="10">تنبيه نظام</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">الأولوية</label>
+                            <select name="priority" class="form-select">
+                                <option value="0">عادية</option>
+                                <option value="1">مهمة</option>
+                                <option value="2">عاجلة</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            الجهات المستهدفة
+                            <span class="text-muted fw-normal">(اتركها فارغة للجميع)</span>
+                        </label>
+                        <div class="d-flex flex-wrap gap-2 p-3 border rounded" id="roleCheckboxes">
+                            @{
+                                var roles = new[] {
+                                    ("Admin","الإداريون"),
+                                    ("Legal","الأعضاء القانونيون"),
+                                    ("Manager","مدير الإدارة"),
+                                    ("GM","المدير العام"),
+                                    ("Chairman","رئيس مجلس الإدارة"),
+                                    ("Finance","المالية"),
+                                    ("Prog","المبرمج")
+                                };
+                            }
+                            @foreach (var (val, label) in roles)
+                            {
+                                <div class="form-check me-3">
+                                    <input class="form-check-input role-check" type="checkbox"
+                                           value="@val" id="role_@val" />
+                                    <label class="form-check-label" for="role_@val">@label</label>
+                                </div>
+                            }
+                        </div>
+                        <input type="hidden" name="targetRoles" id="targetRolesInput" />
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">رابط الإجراء (اختياري)</label>
+                        <input name="actionUrl" class="form-control" type="url"
+                               placeholder="https://..." />
+                        <div class="form-text">رابط تُحوَّل إليه عند الضغط على الإشعار</div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn px-4"
+                                style="background:var(--o500);color:#fff">
+                            <i class="bi bi-send me-2"></i>إرسال الإشعار
+                        </button>
+                        <a href="@Url.Action("Index","Notifications")" class="btn btn-outline-secondary px-4">
+                            إلغاء
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    document.querySelectorAll('.role-check').forEach(function(cb){
+        cb.addEventListener('change', updateRolesInput);
+    });
+
+    function updateRolesInput(){
+        var selected = Array.from(document.querySelectorAll('.role-check:checked'))
+                            .map(c => c.value);
+        document.getElementById('targetRolesInput').value = selected.join(',');
+    }
+</script>
+}

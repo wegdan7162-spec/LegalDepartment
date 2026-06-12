@@ -1,0 +1,132 @@
+@* ════════════════════════════════════════════════════════════════
+   الإضافة السريعة الموحّدة:
+   يحقن زر (+) تلقائياً جنب أي قائمة منسدلة معروفة (BranchId, CourtId...)
+   داخل نماذج الإدخال (POST) في كل صفحات المنظومة، ويفتح نافذة
+   فيها الإضافة والإغلاق فقط. الحفظ عبر QuickAdd/Add.
+   ════════════════════════════════════════════════════════════════ *@
+
+<style>
+.gqa-wrap{display:flex;align-items:stretch;gap:6px;}
+.gqa-wrap>select{flex:1;min-width:0;}
+.gqa-btn{flex:0 0 34px;border:none;background:#f4c430;color:#7a5b00;border-radius:10px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.gqa-btn:hover{background:#e0b020;}
+</style>
+
+<div class="modal fade" id="gqaModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title" style="font-size:15px;"><i class="bi bi-plus-circle me-2"></i><span id="gqaTitle">إضافة</span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label fw-semibold">الاسم <span class="text-danger">*</span></label>
+                <input type="text" class="form-control-custom" id="gqaName" autocomplete="off" />
+                <div id="gqaCodeWrap" class="d-none">
+                    <label class="form-label fw-semibold mt-3">الكود</label>
+                    <input type="text" class="form-control-custom" id="gqaCode" autocomplete="off" placeholder="مثال: 001" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-cancel" data-bs-dismiss="modal">إغلاق</button>
+                <button type="button" class="btn-p" onclick="gqaSave()"><i class="bi bi-plus-lg"></i> إضافة</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function(){
+    var ADD_URL='@Url.Action("Add","QuickAdd")';
+    // اسم الحقل في الفورم ← نوع القائمة وعنوانها (hasCode = يظهر حقل الكود)
+    var GQA_MAP={
+        'BranchId'         :{type:'Branch',         title:'إضافة فرع'},
+        'CourtId'          :{type:'Court',          title:'إضافة محكمة'},
+        'SubCourtId'       :{type:'Court',          title:'إضافة محكمة'},
+        'LegalMemberId'    :{type:'LegalMember',    title:'إضافة عضو قانوني'},
+        'PlaintiffId'      :{type:'Plaintiff',      title:'إضافة مُدّعٍ'},
+        'DefendantId'      :{type:'Defendant',      title:'إضافة مُدّعى عليه'},
+        'PrivateLawyerId'  :{type:'PrivateLawyer',  title:'إضافة محامٍ خاص'},
+        'LawyerId'         :{type:'Lawyer',         title:'إضافة محامٍ'},
+        'LegalDivisionId'  :{type:'LegalDivision',  title:'إضافة دائرة قانونية'},
+        'ConcernedEntityId':{type:'ConcernedEntity',title:'إضافة جهة معنية'},
+        'SendingPartyId'   :{type:'SendingParty',   title:'إضافة جهة مرسِلة'},
+        'ReceivingPartyId' :{type:'ReceivingParty', title:'إضافة جهة مستلِمة'},
+        'BankId'           :{type:'Bank',           title:'إضافة مصرف',hasCode:true},
+        'DepartmentId'     :{type:'Department',     title:'إضافة إدارة'},
+        // قوائم تخزن الاسم نصاً بدل الـ Id
+        'PlaintiffName'    :{type:'Plaintiff',      title:'إضافة مُدّعٍ',valueIsName:true},
+        'DefendantName'    :{type:'Defendant',      title:'إضافة مُدّعى عليه',valueIsName:true},
+        'Division'         :{type:'LegalDivision',  title:'إضافة دائرة',valueIsName:true}
+    };
+    var cur=null; // {select, cfg}
+
+    function token(sel){
+        var f=sel&&sel.form?sel.form.querySelector('input[name="__RequestVerificationToken"]'):null;
+        if(f)return f.value;
+        var any=document.querySelector('input[name="__RequestVerificationToken"]');
+        return any?any.value:null;
+    }
+
+    window.gqaOpen=function(sel,cfg){
+        cur={select:sel,cfg:cfg};
+        document.getElementById('gqaTitle').textContent=cfg.title;
+        document.getElementById('gqaName').value='';
+        document.getElementById('gqaCode').value='';
+        document.getElementById('gqaCodeWrap').classList.toggle('d-none',!cfg.hasCode);
+        new bootstrap.Modal(document.getElementById('gqaModal')).show();
+        setTimeout(function(){document.getElementById('gqaName').focus();},300);
+    };
+
+    window.gqaSave=function(){
+        if(!cur)return;
+        var name=document.getElementById('gqaName').value.trim();
+        if(!name)return;
+        var tk=token(cur.select);
+        if(!tk){alert('تعذّر الحفظ.');return;}
+        var fd=new FormData();
+        fd.append('type',cur.cfg.type);
+        fd.append('name',name);
+        if(cur.cfg.hasCode)fd.append('code',document.getElementById('gqaCode').value.trim());
+        fd.append('__RequestVerificationToken',tk);
+        fetch(ADD_URL,{method:'POST',body:fd})
+          .then(function(r){if(!r.ok)throw 0;return r.json();})
+          .then(function(j){
+              var s=cur.select,found=false;
+              var val=cur.cfg.valueIsName?j.name:j.id;
+              for(var o of s.options){if(o.value===val){o.selected=true;found=true;break;}}
+              if(!found)s.add(new Option(j.name,val,true,true));
+              // إذا في قوائم أخرى بنفس الاسم في نفس الصفحة (نوافذ تعديل مثلاً) ضيف لها الخيار أيضاً
+              document.querySelectorAll('select[name="'+s.name+'"]').forEach(function(other){
+                  if(other===s)return;
+                  var ex=false;
+                  for(var oo of other.options){if(oo.value===val){ex=true;break;}}
+                  if(!ex)other.add(new Option(j.name,val));
+              });
+              bootstrap.Modal.getInstance(document.getElementById('gqaModal')).hide();
+          })
+          .catch(function(){alert('تعذّر الحفظ، حاولي مرة أخرى.');});
+    };
+
+    document.addEventListener('DOMContentLoaded',function(){
+        document.getElementById('gqaName').addEventListener('keydown',function(e){
+            if(e.key==='Enter'){e.preventDefault();gqaSave();}
+        });
+        // حقن زر (+) جنب كل قائمة منسدلة معروفة داخل نماذج POST
+        document.querySelectorAll('select').forEach(function(sel){
+            var cfg=GQA_MAP[sel.name];
+            if(!cfg)return;
+            if(!sel.form||(sel.form.method||'').toLowerCase()!=='post')return; // نتجاهل فلاتر البحث
+            if(sel.closest('.sel-add')||sel.closest('.gqa-wrap')||sel.dataset.noqa!==undefined)return; // مربوطة يدوياً أو مستثناة
+            var wrap=document.createElement('div');wrap.className='gqa-wrap';
+            sel.parentNode.insertBefore(wrap,sel);
+            wrap.appendChild(sel);
+            var btn=document.createElement('button');
+            btn.type='button';btn.className='gqa-btn';btn.title=cfg.title;
+            btn.innerHTML='<i class="bi bi-plus-lg"></i>';
+            btn.onclick=function(){gqaOpen(sel,cfg);};
+            wrap.appendChild(btn);
+        });
+    });
+})();
+</script>

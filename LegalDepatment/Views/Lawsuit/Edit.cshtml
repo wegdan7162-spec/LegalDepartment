@@ -1,0 +1,196 @@
+@model LegalDepatment.Models.Entities.Lawsuit
+
+@{
+    ViewData["Title"] = "تعديل الدعوى";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<div class="container-fluid content-area">
+
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-pencil-square me-2"></i>تعديل الدعوى — @Model.IncidentNumber</h4>
+        </div>
+        <a asp-action="Index" class="btn-cancel"><i class="bi bi-arrow-right me-1"></i>رجوع</a>
+    </div>
+
+    <form asp-action="Edit" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="Created" />
+
+        <div class="form-card">
+            <div class="form-section-title"><i class="bi bi-info-circle me-2"></i>بيانات الدعوى الأساسية</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">رقم الحادث <span class="text-danger">*</span></label>
+                    <input asp-for="IncidentNumber" class="form-control-custom" required />
+                    <span asp-validation-for="IncidentNumber" class="text-danger small"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">رقم الدعوى</label>
+                    <input asp-for="CaseNumber" class="form-control-custom" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">تاريخ القيد</label>
+                    <input asp-for="RegistrationDate" type="date" class="form-control-custom" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">سنة الدعوى</label>
+                    <input asp-for="CaseYear" type="number" class="form-control-custom" min="2000" max="2099" />
+                </div>
+            </div>
+        </div>
+
+        <div class="form-card">
+            <div class="form-section-title"><i class="bi bi-people me-2"></i>الأطراف</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">المدعي</label>
+                    <select asp-for="PlaintiffId" asp-items="ViewBag.Plaintiffs" class="form-control-custom">
+                        <option value="">-- اختر المدعي --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">العضو القانوني</label>
+                    <select asp-for="LegalMemberId" asp-items="ViewBag.LegalMembers" class="form-control-custom">
+                        <option value="">-- اختر العضو القانوني --</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-card">
+            <div class="form-section-title"><i class="bi bi-diagram-3 me-2"></i>التصنيف</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">الفرع</label>
+                    <select asp-for="BranchId" asp-items="ViewBag.Branches" class="form-control-custom">
+                        <option value="">-- اختر الفرع --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">المحكمة</label>
+                    <select asp-for="CourtId" asp-items="ViewBag.Courts" class="form-control-custom" id="CourtId">
+                        <option value="">-- اختر المحكمة --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">الدائرة القانونية</label>
+                    <select asp-for="LegalDivisionId" asp-items="ViewBag.LegalDivisions" class="form-control-custom" id="LegalDivisionId">
+                        <option value="">-- اختر الدائرة --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">الجهة المعنية</label>
+                    <select asp-for="ConcernedEntityId" asp-items="ViewBag.ConcernedEntities" class="form-control-custom">
+                        <option value="">-- اختر الجهة --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">نوع الدعوى</label>
+                    <select asp-for="CaseType" class="form-control-custom">
+                        <option value="">-- اختر النوع --</option>
+                        @foreach (var t in new[]{"إجباري","طبي","شؤون موظفين","ممتلكات","نقل","أخرى"})
+                        { <option value="@t">@t</option> }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">درجة التقاضي</label>
+                    <select asp-for="CourtLevel" class="form-control-custom">
+                        <option value="">-- اختر الدرجة --</option>
+                        @foreach (var l in new[]{"ابتدائي","استئناف","محكمة عليا","تنفيذ"})
+                        { <option value="@l">@l</option> }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">حالة الدعوى</label>
+                    <select asp-for="Status" class="form-control-custom">
+                        @foreach (var s in new[]{"نشطة","ابتدائية","استئنافية","محكمة عليا","منفّذة","تسوية","منتهية"})
+                        { <option value="@s">@s</option> }
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-card">
+            <div class="form-section-title"><i class="bi bi-cash-coin me-2"></i>المالية والجلسات</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">قيمة المطالبة (دينار)</label>
+                    <input asp-for="ClaimAmount" type="number" step="0.001" class="form-control-custom" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">قيمة الحكم (دينار)</label>
+                    <input asp-for="JudgmentAmount" type="number" step="0.001" class="form-control-custom" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">تاريخ الجلسة القادمة</label>
+                    <input asp-for="NextHearingDate" type="date" class="form-control-custom" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">نتيجة آخر جلسة</label>
+                    <input asp-for="LastHearingResult" class="form-control-custom" />
+                </div>
+            </div>
+        </div>
+
+        <div class="form-card">
+            <div class="form-section-title"><i class="bi bi-chat-left-text me-2"></i>ملاحظات</div>
+            <textarea asp-for="Notes" class="form-control-custom" rows="4"></textarea>
+        </div>
+
+        <!-- Attachments -->
+        <div class="form-card">
+            <div class="form-section-title"><i class="bi bi-paperclip me-2"></i>المرفقات</div>
+            <partial name="Partial/_Attachments"
+                     model='new LegalDepatment.ViewModels.AttachmentVM { EntityType="Lawsuit", EntityId=Model.Id }' />
+        </div>
+
+        <div class="d-flex gap-3 mt-2 mb-4">
+            <button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ التعديلات</button>
+            <a asp-action="Index" class="btn-cancel">إلغاء</a>
+        </div>
+    </form>
+</div>
+
+<style>
+.form-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:14px; padding:20px 24px; margin-bottom:16px; box-shadow:var(--card-shadow); }
+.form-section-title { font-size:13px; font-weight:800; color:var(--accent); margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--card-border); }
+.form-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:16px; }
+.form-group { display:flex; flex-direction:column; }
+</style>
+
+<script>
+    var savedDivisionId = '@Model.LegalDivisionId';
+
+    document.getElementById('CourtId').addEventListener('change', function () {
+        loadDivisions(this.value, null);
+    });
+
+    function loadDivisions(courtId, selectedId) {
+        var divSelect = document.getElementById('LegalDivisionId');
+        if (!courtId) {
+            divSelect.innerHTML = '<option value="">-- اختر أولاً المحكمة --</option>';
+            return;
+        }
+        fetch('/Lawsuit/GetDivisionsByCourt?courtId=' + courtId)
+            .then(r => r.json())
+            .then(data => {
+                divSelect.innerHTML = '<option value="">-- اختر الدائرة --</option>';
+                data.forEach(d => {
+                    var opt = document.createElement('option');
+                    opt.value = d.id;
+                    opt.text  = d.divisionName;
+                    if (selectedId && d.id.toLowerCase() === selectedId.toLowerCase()) opt.selected = true;
+                    divSelect.appendChild(opt);
+                });
+                if (data.length === 0)
+                    divSelect.innerHTML = '<option value="">-- لا توجد دوائر لهذه المحكمة --</option>';
+            });
+    }
+
+    // عند تحميل الصفحة: حمّل الدوائر وحدد المحفوظ
+    var courtId = document.getElementById('CourtId').value;
+    if (courtId) loadDivisions(courtId, savedDivisionId);
+</script>

@@ -1,0 +1,798 @@
+@{
+    ViewData["Title"] = "الإحصائيات والتقارير";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<style>
+/* ===== PAGE STYLES ===== */
+.db-header {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:24px; flex-wrap:wrap; gap:12px;
+}
+.db-header-title { font-size:20px; font-weight:900; color:var(--body-c); }
+.db-header-sub   { font-size:12px; color:var(--muted); margin-top:2px; }
+
+.btn-p {
+    background:var(--accent); color:#fff; border:none;
+    padding:9px 18px; border-radius:10px;
+    font-family:'Cairo',sans-serif; font-size:13px; font-weight:700;
+    cursor:pointer; transition:background .2s, transform .15s;
+    display:flex; align-items:center; gap:7px; text-decoration:none;
+}
+.btn-p:hover { background:var(--accent-h); transform:translateY(-1px); color:#fff; }
+
+.btn-outline {
+    background:transparent; color:var(--accent);
+    border:1.5px solid var(--input-border);
+    padding:8px 16px; border-radius:10px;
+    font-family:'Cairo',sans-serif; font-size:13px; font-weight:700;
+    cursor:pointer; transition:all .2s;
+    display:flex; align-items:center; gap:7px; text-decoration:none;
+}
+.btn-outline:hover { background:var(--accent-l); border-color:var(--p300); color:var(--accent); }
+
+/* ===== KPI GRID ===== */
+.kpi-grid {
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap:16px; margin-bottom:20px;
+}
+@@media(max-width:1100px){ .kpi-grid{ grid-template-columns:repeat(2,1fr); } }
+@@media(max-width:640px) { .kpi-grid{ grid-template-columns:1fr; } }
+
+.kpi-card {
+    background:var(--card-bg);
+    border:1px solid var(--card-border);
+    border-radius:16px; padding:20px 18px;
+    box-shadow:var(--card-shadow);
+    display:flex; align-items:center; gap:15px;
+    transition:transform .2s, box-shadow .2s;
+    position:relative; overflow:hidden;
+}
+.kpi-card::before {
+    content:'';
+    position:absolute; top:0; right:0;
+    width:4px; height:100%;
+    border-radius:0 16px 16px 0;
+}
+.kpi-card.c1::before { background:var(--accent); }
+.kpi-card.c2::before { background:var(--success); }
+.kpi-card.c3::before { background:var(--warn); }
+.kpi-card.c4::before { background:var(--danger); }
+.kpi-card.c5::before { background:#9b59b6; }
+.kpi-card.c6::before { background:#1abc9c; }
+.kpi-card.c7::before { background:#e67e22; }
+.kpi-card.c8::before { background:#2980b9; }
+
+.kpi-card:hover { transform:translateY(-3px); box-shadow:0 8px 32px rgba(84,80,212,.13); }
+
+.kpi-icon {
+    width:52px; height:52px; border-radius:13px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:22px; flex-shrink:0;
+}
+.kpi-card.c1 .kpi-icon { background:rgba(84,80,212,.1); color:var(--accent); }
+.kpi-card.c2 .kpi-icon { background:rgba(39,174,96,.1); color:var(--success); }
+.kpi-card.c3 .kpi-icon { background:rgba(232,150,42,.1); color:var(--warn); }
+.kpi-card.c4 .kpi-icon { background:rgba(224,82,82,.1); color:var(--danger); }
+.kpi-card.c5 .kpi-icon { background:rgba(155,89,182,.1); color:#9b59b6; }
+.kpi-card.c6 .kpi-icon { background:rgba(26,188,156,.1); color:#1abc9c; }
+.kpi-card.c7 .kpi-icon { background:rgba(230,126,34,.1); color:#e67e22; }
+.kpi-card.c8 .kpi-icon { background:rgba(41,128,185,.1); color:#2980b9; }
+
+.kpi-body { flex:1; min-width:0; }
+.kpi-val  { font-size:24px; font-weight:900; color:var(--body-c); line-height:1; }
+.kpi-lbl  { font-size:12px; color:var(--muted); margin-top:4px; font-weight:600; }
+.kpi-trend{ font-size:11.5px; font-weight:700; margin-top:5px; display:flex; align-items:center; gap:3px; }
+.up  { color:var(--success); }
+.dn  { color:var(--danger); }
+.nt  { color:var(--muted); }
+
+/* ===== CHART GRID ===== */
+.chart-grid {
+    display:grid;
+    grid-template-columns:2fr 1fr;
+    gap:16px; margin-bottom:20px;
+}
+@@media(max-width:920px){ .chart-grid{grid-template-columns:1fr;} }
+
+.c-card {
+    background:var(--card-bg);
+    border:1px solid var(--card-border);
+    border-radius:16px; padding:22px;
+    box-shadow:var(--card-shadow);
+}
+
+.c-head {
+    display:flex; align-items:flex-start; justify-content:space-between;
+    margin-bottom:18px; flex-wrap:wrap; gap:8px;
+}
+.c-title { font-size:14px; font-weight:800; color:var(--body-c); }
+.c-sub   { font-size:11.5px; color:var(--muted); margin-top:2px; }
+
+.legend { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+.leg-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-left:5px; }
+
+/* Donut */
+.donut-wrap { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+.donut-center { position:relative; flex-shrink:0; }
+.donut-cl {
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+}
+.donut-cl .dv { font-size:22px; font-weight:900; color:var(--body-c); }
+.donut-cl .dl { font-size:11px; color:var(--muted); }
+
+.donut-legend { flex:1; min-width:130px; }
+.dl-item {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:5px 0; font-size:12.5px; color:var(--body-c);
+    border-bottom:1px solid var(--card-border);
+}
+.dl-item:last-child { border-bottom:none; }
+.dl-item span:last-child { font-weight:800; }
+
+/* ===== BOTTOM GRID ===== */
+.bottom-grid {
+    display:grid;
+    grid-template-columns:1fr 1.5fr;
+    gap:16px; margin-bottom:20px;
+}
+@@media(max-width:920px){ .bottom-grid{grid-template-columns:1fr;} }
+
+/* Mini stat bars (branches) */
+.branch-row {
+    display:flex; align-items:center; gap:10px;
+    padding:8px 0; border-bottom:1px solid var(--card-border);
+    font-size:12.5px;
+}
+.branch-row:last-child { border-bottom:none; }
+.branch-name { width:75px; color:var(--body-c); font-weight:600; flex-shrink:0; }
+.branch-bar-wrap { flex:1; background:var(--input-bg); border-radius:6px; height:7px; overflow:hidden; }
+.branch-bar { height:7px; border-radius:6px; transition:width .8s ease; }
+.branch-val { width:45px; text-align:left; color:var(--muted); font-size:11.5px; font-weight:700; flex-shrink:0; }
+
+/* ===== TABLE ===== */
+.legal-table { width:100%; border-collapse:collapse; font-size:13px; }
+.legal-table thead th {
+    color:var(--muted); font-weight:700; font-size:11px;
+    padding:0 12px 10px; border-bottom:1px solid var(--card-border);
+    white-space:nowrap; text-align:right;
+}
+.legal-table tbody tr { transition:background .15s; }
+.legal-table tbody tr:hover { background:var(--accent-l); }
+.legal-table tbody td {
+    padding:11px 12px; border-bottom:1px solid var(--card-border);
+    color:var(--body-c); vertical-align:middle; text-align:right;
+}
+.legal-table tbody tr:last-child td { border-bottom:none; }
+
+.td-id { font-weight:800; color:var(--accent); font-size:12.5px; }
+.td-user { display:flex; align-items:center; gap:8px; }
+.td-av {
+    width:28px; height:28px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; font-size:12px; font-weight:700; flex-shrink:0;
+}
+
+.badge-s {
+    font-size:11px; font-weight:700;
+    padding:3px 10px; border-radius:20px; display:inline-block;
+}
+.s-active  { background:rgba(39,174,96,.12);  color:var(--success); }
+.s-appeal  { background:rgba(84,80,212,.1);   color:var(--accent);  }
+.s-supreme { background:rgba(155,89,182,.1);  color:#9b59b6;        }
+.s-exec    { background:rgba(26,188,156,.1);  color:#1abc9c;        }
+.s-urgent  { background:rgba(224,82,82,.1);   color:var(--danger);  }
+.s-settle  { background:rgba(232,150,42,.1);  color:var(--warn);    }
+
+.view-all {
+    font-size:12px; font-weight:700; color:var(--accent);
+    text-decoration:none; display:flex; align-items:center; gap:4px;
+}
+.view-all:hover { text-decoration:underline; }
+
+/* Quick access cards */
+.quick-grid {
+    display:grid; grid-template-columns:repeat(4,1fr);
+    gap:12px; margin-bottom:20px;
+}
+@@media(max-width:920px){ .quick-grid{grid-template-columns:repeat(2,1fr);} }
+
+.quick-card {
+    background:var(--card-bg);
+    border:1px solid var(--card-border);
+    border-radius:14px; padding:16px;
+    text-align:center; text-decoration:none; color:var(--body-c);
+    transition:all .2s; box-shadow:var(--card-shadow);
+    display:flex; flex-direction:column; align-items:center; gap:10px;
+}
+.quick-card:hover {
+    background:var(--accent); color:#fff;
+    transform:translateY(-2px);
+    box-shadow:0 8px 28px rgba(84,80,212,.2);
+    border-color:var(--accent);
+}
+.quick-card:hover i, .quick-card:hover span { color:#fff !important; }
+
+.quick-card i { font-size:26px; color:var(--accent); transition:color .2s; }
+.quick-card span { font-size:12.5px; font-weight:700; transition:color .2s; }
+</style>
+
+<!-- HEADER -->
+<div class="db-header">
+    <div>
+        <div class="db-header-title">لوحة الإحصائيات القانونية</div>
+        <div class="db-header-sub">
+            <i class="bi bi-building me-1"></i>شركة ليبيا للتأمين — الإدارة القانونية &nbsp;·&nbsp;
+            @DateTime.Now.ToString("dddd، d MMMM yyyy")
+        </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="@Url.Action("Index","Lawsuit")" class="btn-p">
+            <i class="bi bi-plus-lg"></i> تسجيل دعوى جديدة
+        </a>
+        <a href="#" class="btn-outline">
+            <i class="bi bi-download"></i> تصدير التقرير
+        </a>
+    </div>
+</div>
+
+<!-- KPI CARDS -->
+<div class="kpi-grid">
+
+    <div class="kpi-card c1">
+        <div class="kpi-icon"><i class="bi bi-journal-text"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-val">3,892</div>
+            <div class="kpi-lbl">إجمالي الدعاوي المسجّلة</div>
+            <div class="kpi-trend up"><i class="bi bi-arrow-up-short"></i>+124 هذا الشهر</div>
+        </div>
+    </div>
+
+    <div class="kpi-card c2">
+        <div class="kpi-icon"><i class="bi bi-check2-circle"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-val">1,247</div>
+            <div class="kpi-lbl">الأحكام المنفّذة</div>
+            <div class="kpi-trend up"><i class="bi bi-arrow-up-short"></i>+8.3% عن الربع الماضي</div>
+        </div>
+    </div>
+
+    <div class="kpi-card c3">
+        <div class="kpi-icon"><i class="bi bi-arrow-repeat"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-val">684</div>
+            <div class="kpi-lbl">القضايا الاستئنافية</div>
+            <div class="kpi-trend nt"><i class="bi bi-dash"></i>مستقرة</div>
+        </div>
+    </div>
+
+    <div class="kpi-card c4">
+        <div class="kpi-icon"><i class="bi bi-bank"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-val">217</div>
+            <div class="kpi-lbl">الطعون أمام المحكمة العليا</div>
+            <div class="kpi-trend dn"><i class="bi bi-arrow-down-short"></i>-12 عن الشهر الماضي</div>
+        </div>
+    </div>
+
+    <div class="kpi-card c5">
+        <div class="kpi-icon"><i class="bi bi-trophy"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-val">892</div>
+            <div class="kpi-lbl">أحكام لصالح الشركة</div>
+            <div class="kpi-trend up"><i class="bi bi-arrow-up-short"></i>نسبة فوز 71%</div>
+        </div>
+    </div>
+
+    <div class="kpi-card c6">
+        <div class="kpi-icon"><i class="bi bi-safe"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-val">4.2م</div>
+            <div class="kpi-lbl">إجمالي قيمة الصكوك (دينار)</div>
+            <div class="kpi-trend up"><i class="bi bi-arrow-up-short"></i>+5.1% عن الفترة الماضية</div>
+        </div>
+    </div>
+
+    <div class="kpi-card c7">
+        <div class="kpi-icon"><i class="bi bi-chat-square-text"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-val">318</div>
+            <div class="kpi-lbl">الاستشارات والآراء القانونية</div>
+            <div class="kpi-trend up"><i class="bi bi-arrow-up-short"></i>+22 هذا الشهر</div>
+        </div>
+    </div>
+
+    <div class="kpi-card c8">
+        <div class="kpi-icon"><i class="bi bi-calendar-check"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-val">156</div>
+            <div class="kpi-lbl">تسويات الحجوزات</div>
+            <div class="kpi-trend dn"><i class="bi bi-arrow-down-short"></i>-7 عن الشهر الماضي</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- QUICK ACCESS -->
+<div class="quick-grid">
+    <a href="@Url.Action("Index","Lawsuit")" class="quick-card">
+        <i class="bi bi-journal-plus"></i>
+        <span>سجل قيد الدعاوي</span>
+    </a>
+    <a href="@Url.Action("Index","AppealCases")" class="quick-card">
+        <i class="bi bi-arrow-repeat"></i>
+        <span>القضايا الاستئنافية</span>
+    </a>
+    <a href="@Url.Action("Index","Treasury")" class="quick-card">
+        <i class="bi bi-safe2"></i>
+        <span>منظومة الخزينة</span>
+    </a>
+    <a href="@Url.Action("Index","Consultations")" class="quick-card">
+        <i class="bi bi-chat-left-text"></i>
+        <span>الاستشارات القانونية</span>
+    </a>
+    <a href="@Url.Action("Registers","Dashboard")" class="quick-card" style="grid-column:span 4; flex-direction:row; justify-content:space-between; padding:18px 24px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+            <i class="bi bi-journals" style="font-size:28px;"></i>
+            <div style="text-align:right;">
+                <div style="font-size:14px; font-weight:800;">السجلات القانونية</div>
+                <div style="font-size:11.5px; opacity:.75; font-weight:500;">عرض جميع السجلات</div>
+            </div>
+        </div>
+        <i class="bi bi-arrow-left-circle" style="font-size:26px; opacity:.8;"></i>
+    </a>
+</div>
+
+<!-- CHARTS -->
+<div class="chart-grid">
+
+    <!-- Line chart -->
+    <div class="c-card">
+        <div class="c-head">
+            <div>
+                <div class="c-title">تطور الدعاوي خلال السنة</div>
+                <div class="c-sub">مقارنة الدعاوي الابتدائية والاستئنافية</div>
+            </div>
+            <div class="legend">
+                <span style="font-size:12px;color:var(--muted)">
+                    <span class="leg-dot" style="background:var(--accent)"></span>ابتدائية
+                </span>
+                <span style="font-size:12px;color:var(--muted)">
+                    <span class="leg-dot" style="background:var(--warn)"></span>استئنافية
+                </span>
+                <span style="font-size:12px;color:var(--muted)">
+                    <span class="leg-dot" style="background:#9b59b6"></span>عليا
+                </span>
+            </div>
+        </div>
+        <div id="mainChart"></div>
+    </div>
+
+    <!-- Donut -->
+    <div class="c-card">
+        <div class="c-head">
+            <div>
+                <div class="c-title">توزيع القضايا حسب النوع</div>
+                <div class="c-sub">إجمالي 3,892 قضية</div>
+            </div>
+        </div>
+        <div class="donut-wrap">
+            <div class="donut-center">
+                <svg width="130" height="130" viewBox="0 0 130 130">
+                    <circle cx="65" cy="65" r="50" fill="none" stroke="var(--card-border)" stroke-width="16"/>
+                    <!-- ابتدائية 48% -->
+                    <circle cx="65" cy="65" r="50" fill="none" stroke="#5450d4" stroke-width="16"
+                            transform="rotate(-90 65 65)"
+                            stroke-dasharray="150.8 163.4" stroke-dashoffset="0" stroke-linecap="butt"/>
+                    <!-- استئنافية 18% -->
+                    <circle cx="65" cy="65" r="50" fill="none" stroke="#e8962a" stroke-width="16"
+                            transform="rotate(221 65 65)"
+                            stroke-dasharray="56.5 257.1" stroke-dashoffset="0" stroke-linecap="butt"/>
+                    <!-- عليا 6% -->
+                    <circle cx="65" cy="65" r="50" fill="none" stroke="#9b59b6" stroke-width="16"
+                            transform="rotate(285 65 65)"
+                            stroke-dasharray="18.8 295.3" stroke-dashoffset="0" stroke-linecap="butt"/>
+                    <!-- منفذة 20% -->
+                    <circle cx="65" cy="65" r="50" fill="none" stroke="#1abc9c" stroke-width="16"
+                            transform="rotate(307 65 65)"
+                            stroke-dasharray="62.8 251.3" stroke-dashoffset="0" stroke-linecap="butt"/>
+                    <!-- أخرى 8% -->
+                    <circle cx="65" cy="65" r="50" fill="none" stroke="#2980b9" stroke-width="16"
+                            transform="rotate(154 65 65)"
+                            stroke-dasharray="25.1 289.0" stroke-dashoffset="0" stroke-linecap="butt"/>
+                </svg>
+                <div class="donut-cl">
+                    <span class="dv">3,892</span>
+                    <span class="dl">الكل</span>
+                </div>
+            </div>
+            <div class="donut-legend">
+                <div class="dl-item">
+                    <span><span class="leg-dot" style="background:#5450d4"></span> ابتدائية</span>
+                    <span>1,868</span>
+                </div>
+                <div class="dl-item">
+                    <span><span class="leg-dot" style="background:#1abc9c"></span> أحكام منفذة</span>
+                    <span>779</span>
+                </div>
+                <div class="dl-item">
+                    <span><span class="leg-dot" style="background:#e8962a"></span> استئنافية</span>
+                    <span>684</span>
+                </div>
+                <div class="dl-item">
+                    <span><span class="leg-dot" style="background:#9b59b6"></span> طعون عليا</span>
+                    <span>217</span>
+                </div>
+                <div class="dl-item">
+                    <span><span class="leg-dot" style="background:#2980b9"></span> أخرى</span>
+                    <span>344</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- BOTTOM -->
+<div class="bottom-grid">
+
+    <!-- Branches -->
+    <div class="c-card">
+        <div class="c-head">
+            <div>
+                <div class="c-title">القضايا حسب الفرع</div>
+                <div class="c-sub">توزيع الدعاوي على الفروع</div>
+            </div>
+        </div>
+        <div id="branchBars"></div>
+    </div>
+
+    <!-- Recent cases -->
+    <div class="c-card">
+        <div class="c-head">
+            <div class="c-title">آخر الدعاوي المسجّلة</div>
+            <a href="@Url.Action("Index","Lawsuit")" class="view-all">
+                عرض الكل <i class="bi bi-chevron-left"></i>
+            </a>
+        </div>
+        <table class="legal-table">
+            <thead>
+                <tr>
+                    <th>رقم الحادث</th>
+                    <th>المدعي</th>
+                    <th>الفرع</th>
+                    <th>المحكمة</th>
+                    <th>النوع</th>
+                    <th>الحالة</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="td-id">1/2025</td>
+                    <td>
+                        <div class="td-user">
+                            <div class="td-av" style="background:linear-gradient(135deg,#5450d4,#7b78e8)">ع</div>
+                            <span>عبد الرحمن عبدالله</span>
+                        </div>
+                    </td>
+                    <td>غريان</td>
+                    <td>محكمة استئناف طرابلس</td>
+                    <td><span class="badge-s s-active">ابتدائي</span></td>
+                    <td><span class="badge-s s-active">نشطة</span></td>
+                </tr>
+                <tr>
+                    <td class="td-id">6/2025</td>
+                    <td>
+                        <div class="td-user">
+                            <div class="td-av" style="background:linear-gradient(135deg,#27ae60,#52d68a)">خ</div>
+                            <span>خالد عبد الرحمن</span>
+                        </div>
+                    </td>
+                    <td>الخمس</td>
+                    <td>محكمة تاجوراء الجزئية</td>
+                    <td><span class="badge-s s-active">إجباري</span></td>
+                    <td><span class="badge-s s-settle">جلسة قريبة</span></td>
+                </tr>
+                <tr>
+                    <td class="td-id">7/2025</td>
+                    <td>
+                        <div class="td-user">
+                            <div class="td-av" style="background:linear-gradient(135deg,#e8962a,#f5c25a)">ع</div>
+                            <span>عثمان سالم</span>
+                        </div>
+                    </td>
+                    <td>طرابلس</td>
+                    <td>محكمة شرق طرابلس</td>
+                    <td><span class="badge-s s-active">إجباري</span></td>
+                    <td><span class="badge-s s-appeal">استئنافية</span></td>
+                </tr>
+                <tr>
+                    <td class="td-id">8/2025</td>
+                    <td>
+                        <div class="td-user">
+                            <div class="td-av" style="background:linear-gradient(135deg,#9b59b6,#bb8fce)">خ</div>
+                            <span>خيري أحمد عبد الصمد</span>
+                        </div>
+                    </td>
+                    <td>طرابلس</td>
+                    <td>محكمة جنوب طرابلس</td>
+                    <td><span class="badge-s s-active">طبي</span></td>
+                    <td><span class="badge-s s-supreme">محكمة عليا</span></td>
+                </tr>
+                <tr>
+                    <td class="td-id">9/2025</td>
+                    <td>
+                        <div class="td-user">
+                            <div class="td-av" style="background:linear-gradient(135deg,#1abc9c,#48c9b0)">أ</div>
+                            <span>أمنه المبروك</span>
+                        </div>
+                    </td>
+                    <td>الطبي</td>
+                    <td>م.الكفاء التخصصي</td>
+                    <td><span class="badge-s s-active">إجباري</span></td>
+                    <td><span class="badge-s s-exec">منفّذة</span></td>
+                </tr>
+                <tr>
+                    <td class="td-id">11/2025</td>
+                    <td>
+                        <div class="td-user">
+                            <div class="td-av" style="background:linear-gradient(135deg,#e05252,#f08080)">ن</div>
+                            <span>نجلاء البشير أحمد</span>
+                        </div>
+                    </td>
+                    <td>مصراته</td>
+                    <td>محكمة القرابولي الجزئية</td>
+                    <td><span class="badge-s s-active">شؤون موظفين</span></td>
+                    <td><span class="badge-s s-urgent">عاجلة</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<!-- ===== القضايا المنتهية لصالح الشركة ===== -->
+<div class="c-card" style="margin-bottom:20px;">
+    <div class="c-head">
+        <div>
+            <div class="c-title">القضايا المنتهية لصالح الشركة</div>
+            <div class="c-sub">مقارنة الأحكام الصادرة لصالح الشركة مقابل الأحكام عليها — شهرياً</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+            <div style="text-align:center;">
+                <div style="font-size:22px;font-weight:900;color:#27ae60;">892</div>
+                <div style="font-size:11px;color:var(--muted);font-weight:600;">لصالح الشركة</div>
+            </div>
+            <div style="text-align:center;">
+                <div style="font-size:22px;font-weight:900;color:var(--danger);">355</div>
+                <div style="font-size:11px;color:var(--muted);font-weight:600;">ضد الشركة</div>
+            </div>
+            <div style="text-align:center;">
+                <div style="font-size:22px;font-weight:900;color:var(--warn);">187</div>
+                <div style="font-size:11px;color:var(--muted);font-weight:600;">تسوية</div>
+            </div>
+            <div class="legend" style="margin-right:10px;">
+                <span style="font-size:12px;color:var(--muted)"><span class="leg-dot" style="background:#27ae60"></span>لصالح الشركة</span>
+                <span style="font-size:12px;color:var(--muted)"><span class="leg-dot" style="background:var(--danger)"></span>ضد الشركة</span>
+                <span style="font-size:12px;color:var(--muted)"><span class="leg-dot" style="background:var(--warn)"></span>تسوية</span>
+            </div>
+        </div>
+    </div>
+    <div id="companyWinChart"></div>
+</div>
+
+<!-- Treasury + Consultations summary -->
+<div class="chart-grid" style="margin-bottom:0;">
+
+    <div class="c-card">
+        <div class="c-head">
+            <div>
+                <div class="c-title">أحدث صكوك الخزينة</div>
+                <div class="c-sub">آخر عمليات الصرف المسجّلة</div>
+            </div>
+            <a href="@Url.Action("Index","Treasury")" class="view-all">
+                الخزينة <i class="bi bi-chevron-left"></i>
+            </a>
+        </div>
+        <table class="legal-table">
+            <thead>
+                <tr>
+                    <th>رقم الحادث</th>
+                    <th>المستفيد</th>
+                    <th>المصرف</th>
+                    <th>قيمة الصك</th>
+                    <th>رقم اذن الصرف</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="td-id">11</td>
+                    <td>أحمد المختار الدروقي</td>
+                    <td>مصرف المتحد لتجارة...</td>
+                    <td><strong style="color:var(--success)">2,222</strong></td>
+                    <td>7777</td>
+                </tr>
+                <tr>
+                    <td class="td-id">14141</td>
+                    <td>أحمد علي أحمد السرار</td>
+                    <td>مصرف المتحد لتجارة...</td>
+                    <td><strong style="color:var(--success)">52,525,255</strong></td>
+                    <td>1112121514</td>
+                </tr>
+                <tr>
+                    <td class="td-id">15</td>
+                    <td>إبراهيم سعد إبراهيم</td>
+                    <td>مصرف الوحدة</td>
+                    <td><strong style="color:var(--success)">8,888</strong></td>
+                    <td>3333</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="c-card">
+        <div class="c-head">
+            <div>
+                <div class="c-title">الآراء القانونية الأخيرة</div>
+                <div class="c-sub">آخر الآراء والمستشارات الصادرة</div>
+            </div>
+            <a href="@Url.Action("Index","LegalOpinions")" class="view-all">
+                كل الآراء <i class="bi bi-chevron-left"></i>
+            </a>
+        </div>
+        <table class="legal-table">
+            <thead>
+                <tr>
+                    <th>موضوع الرأي</th>
+                    <th>الإدارة</th>
+                    <th>الفرع</th>
+                    <th>تاريخ الإحالة</th>
+                    <th>العضو القانوني</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>الإجازات</td>
+                    <td>الاستثمار</td>
+                    <td>الخمس</td>
+                    <td>11/20/2025</td>
+                    <td>هدى الارنوظي</td>
+                </tr>
+                <tr>
+                    <td>الملاحظات</td>
+                    <td>الاستثمار</td>
+                    <td>غريان</td>
+                    <td>11/20/2025</td>
+                    <td>ندى الشريف</td>
+                </tr>
+                <tr>
+                    <td>السيارات</td>
+                    <td>الاستثمار</td>
+                    <td>سبها</td>
+                    <td>11/20/2025</td>
+                    <td>سعاد ضو</td>
+                </tr>
+                <tr>
+                    <td>مكافآت</td>
+                    <td>الاستثمار</td>
+                    <td>الزاوية</td>
+                    <td>11/20/2025</td>
+                    <td>سهير الزروق</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+<script>
+/* ===== MAIN CHART ===== */
+var t = document.documentElement.getAttribute('data-theme') === 'dark';
+
+var mainOpts = {
+    series: [
+        { name:'دعاوي ابتدائية',   data:[210,240,195,280,305,265,310,290,340,360,328,390] },
+        { name:'قضايا استئنافية',  data:[80, 95, 72,110,120, 98,130,115,140,158,145,165] },
+        { name:'طعون المحكمة العليا', data:[25,30,22,40, 45, 38, 52, 44, 58, 62, 55, 68] }
+    ],
+    chart:{ type:'area', height:220, toolbar:{show:false}, fontFamily:'Cairo,sans-serif', background:'transparent' },
+    colors:['#5450d4','#e8962a','#9b59b6'],
+    fill:{
+        type:'gradient',
+        gradient:{ shadeIntensity:1, opacityFrom:.3, opacityTo:.03, stops:[0,100] }
+    },
+    stroke:{ curve:'smooth', width:[2.5,2,1.5] },
+    dataLabels:{enabled:false},
+    xaxis:{
+        categories:['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],
+        labels:{style:{colors:'#8885b8',fontSize:'11px'}},
+        axisBorder:{show:false}, axisTicks:{show:false}
+    },
+    yaxis:{labels:{style:{colors:'#8885b8',fontSize:'11px'}}},
+    grid:{borderColor:'var(--card-border)',strokeDashArray:4},
+    tooltip:{theme: t?'dark':'light'},
+    legend:{show:false}
+};
+var mainChart = new ApexCharts(document.getElementById('mainChart'), mainOpts);
+mainChart.render();
+
+/* ===== BRANCH BARS ===== */
+var branches = [
+    { name:'طرابلس', val:980, color:'#5450d4' },
+    { name:'بنغازي',  val:620, color:'#27ae60' },
+    { name:'مصراته', val:487, color:'#e8962a' },
+    { name:'الزاوية', val:362, color:'#9b59b6' },
+    { name:'الخمس',  val:318, color:'#1abc9c' },
+    { name:'غريان',  val:274, color:'#2980b9' },
+    { name:'سبها',   val:198, color:'#e05252' },
+    { name:'الطبي',  val:153, color:'#e67e22' }
+];
+var max = 980;
+var cont = document.getElementById('branchBars');
+branches.forEach(function(b){
+    var row = document.createElement('div');
+    row.className = 'branch-row';
+    row.innerHTML =
+        '<div class="branch-name">' + b.name + '</div>' +
+        '<div class="branch-bar-wrap"><div class="branch-bar" style="width:' + Math.round(b.val/max*100) + '%;background:' + b.color + '"></div></div>' +
+        '<div class="branch-val">' + b.val.toLocaleString() + '</div>';
+    cont.appendChild(row);
+});
+
+/* ===== COMPANY WIN CHART ===== */
+var winOpts = {
+    series: [
+        { name:'لصالح الشركة', data:[62,78,55,90,88,74,105,82,98,110,95,115] },
+        { name:'ضد الشركة',    data:[28,35,22,40, 42,30, 48,38,45, 52,42, 55] },
+        { name:'تسوية',        data:[14,18,12,20, 19,16, 24,18,22, 26,20, 28] }
+    ],
+    chart:{
+        type:'bar', height:260,
+        toolbar:{show:false},
+        fontFamily:'Cairo,sans-serif',
+        background:'transparent',
+        stacked:false,
+    },
+    plotOptions:{
+        bar:{
+            borderRadius:5,
+            columnWidth:'55%',
+            dataLabels:{position:'top'}
+        }
+    },
+    colors:['#27ae60', '#e05252', '#e8962a'],
+    dataLabels:{enabled:false},
+    xaxis:{
+        categories:['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],
+        labels:{style:{colors:'#8885b8',fontSize:'11px'}},
+        axisBorder:{show:false}, axisTicks:{show:false}
+    },
+    yaxis:{labels:{style:{colors:'#8885b8',fontSize:'11px'}}},
+    grid:{borderColor:'var(--card-border)',strokeDashArray:4},
+    tooltip:{theme: t?'dark':'light'},
+    legend:{show:false},
+    annotations:{
+        yaxis:[{
+            y:0, borderColor:'transparent',
+            label:{
+                text:'نسبة الفوز 63.8%',
+                style:{ color:'#27ae60', background:'rgba(39,174,96,.12)', fontSize:'11px', fontWeight:700, fontFamily:'Cairo,sans-serif' }
+            }
+        }]
+    }
+};
+var winChart = new ApexCharts(document.getElementById('companyWinChart'), winOpts);
+winChart.render();
+
+/* Theme observer */
+new MutationObserver(function(){
+    var dk = document.documentElement.getAttribute('data-theme')==='dark';
+    mainChart.updateOptions({tooltip:{theme:dk?'dark':'light'}});
+    winChart.updateOptions({tooltip:{theme:dk?'dark':'light'}});
+}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+</script>
+}

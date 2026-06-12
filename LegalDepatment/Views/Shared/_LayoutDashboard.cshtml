@@ -1,0 +1,1400 @@
+@inject IUnitOfWork<SiteInfo> _siteInfo
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    @{
+        var siteInfo = _siteInfo.Repository.GetAll().SingleOrDefault();
+        ViewBag.SiteName = siteInfo?.Name;
+        ViewBag.LogoUrl  = siteInfo?.LogoUrl;
+    }
+    <partial name="Partial/_title" />
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+    <style>
+        /* ============================================================
+           DESIGN TOKENS  — Olive Green (Libya Insurance palette)
+        ============================================================ */
+        :root {
+            --sb-w:   260px;
+            --tb-h:   64px;
+
+            /* Olive green scale */
+            --o950: #141e0a;
+            --o900: #1e2d0f;
+            --o800: #2c3d1a;
+            --o700: #3d5422;
+            --o600: #4a6528;
+            --o500: #556b2f;
+            --o400: #6b8c3a;
+            --o300: #8aaf4d;
+            --o200: #b8d48a;
+            --o100: #deefc0;
+            --o50:  #f2f9e8;
+
+            /* Gold accent */
+            --gold:       #c8a227;
+            --gold-light: #e8c547;
+
+            /* semantic – LIGHT */
+            --sb-bg:            var(--o900);
+            --sb-hover:         rgba(255,255,255,.07);
+            --sb-active-bg:     rgba(107,140,58,.35);
+            --sb-active-border: var(--gold);
+            --sb-text:          rgba(255,255,255,.60);
+            --sb-text-act:      #fff;
+            --sb-icon:          rgba(255,255,255,.34);
+            --sb-icon-act:      var(--o200);
+            --sb-section:       rgba(255,255,255,.22);
+            --sb-border:        rgba(255,255,255,.08);
+
+            --tb-bg:        #fff;
+            --tb-border:    #deefc0;
+            --tb-shadow:    0 2px 20px rgba(44,61,26,.08);
+
+            --body-bg:      #f0f5e8;
+            --body-c:       #1e2d0f;
+            --card-bg:      #fff;
+            --card-border:  #e0edcc;
+            --card-shadow:  0 4px 24px rgba(44,61,26,.07);
+            --muted:        #6b8c3a;
+            --input-bg:     #f5faf0;
+            --input-border: #c5dfa0;
+            --accent:       #4a6528;
+            --accent-l:     #eaf5d6;
+            --accent-h:     #2c3d1a;
+            --danger:       #c0392b;
+            --success:      #27ae60;
+            --warn:         #e67e22;
+        }
+
+        [data-theme="dark"] {
+            --sb-bg:            #0d1507;
+            --sb-hover:         rgba(255,255,255,.06);
+            --sb-active-bg:     rgba(107,140,58,.28);
+            --sb-active-border: var(--gold);
+            --sb-text:          rgba(255,255,255,.50);
+            --sb-text-act:      #fff;
+            --sb-icon:          rgba(255,255,255,.28);
+            --sb-icon-act:      var(--o200);
+            --sb-section:       rgba(255,255,255,.18);
+            --sb-border:        rgba(255,255,255,.06);
+
+            --tb-bg:        #141e0a;
+            --tb-border:    #2c3d1a;
+            --tb-shadow:    0 2px 20px rgba(0,0,0,.35);
+
+            --body-bg:      #0a0f05;
+            --body-c:       #d4e8b0;
+            --card-bg:      #141e0a;
+            --card-border:  #2c3d1a;
+            --card-shadow:  0 4px 24px rgba(0,0,0,.32);
+            --muted:        #6b8c3a;
+            --input-bg:     #1e2d0f;
+            --input-border: #3d5422;
+            --accent:       #8aaf4d;
+            --accent-l:     #1e2d0f;
+            --accent-h:     #556b2f;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        /* ============================================================
+           SHARED CRUD PAGE STYLES
+        ============================================================ */
+        .page-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
+        }
+        .page-title { font-size: 18px; font-weight: 900; color: var(--body-c); }
+
+        .btn-p {
+            background: var(--accent); color: #fff; border: none;
+            padding: 9px 18px; border-radius: 10px;
+            font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 700;
+            cursor: pointer; transition: background .2s;
+            display: inline-flex; align-items: center; gap: 7px; text-decoration: none;
+        }
+        .btn-p:hover { background: var(--accent-h); color: #fff; }
+
+        .card-box {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            box-shadow: var(--card-shadow);
+            overflow: hidden;
+        }
+
+        .legal-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .legal-tbl thead th {
+            background: var(--input-bg);
+            color: var(--muted); font-weight: 700; font-size: 12px;
+            padding: 13px 16px; border-bottom: 1px solid var(--card-border);
+            text-align: right;
+        }
+        .legal-tbl tbody td {
+            padding: 12px 16px; border-bottom: 1px solid var(--card-border);
+            color: var(--body-c); vertical-align: middle; text-align: right;
+        }
+        .legal-tbl tbody tr:last-child td { border-bottom: none; }
+        .legal-tbl tbody tr:hover td { background: var(--accent-l); }
+        .td-num { color: var(--muted); font-weight: 700; font-size: 12px; }
+
+        .btn-action {
+            border: none; background: none; cursor: pointer;
+            width: 32px; height: 32px; border-radius: 8px;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 15px; transition: background .15s;
+        }
+        .btn-edit  { color: var(--accent); }
+        .btn-edit:hover  { background: var(--accent-l); }
+        .btn-del   { color: var(--danger); }
+        .btn-del:hover   { background: rgba(192,57,43,.08); }
+        .btn-att   { color: var(--muted); }
+        .btn-att:hover   { background: var(--input-bg); }
+
+        .att-row td { background: var(--input-bg) !important; }
+
+        .empty-state {
+            text-align: center; padding: 40px 20px;
+        }
+
+        /* Modal */
+        .modal-custom {
+            border-radius: 16px; overflow: hidden;
+            border: 1px solid var(--card-border);
+            background: var(--card-bg);
+        }
+        .modal-custom .modal-header {
+            background: var(--input-bg);
+            border-bottom: 1px solid var(--card-border);
+            padding: 16px 20px;
+        }
+        .modal-custom .modal-title { font-size: 15px; font-weight: 800; color: var(--body-c); }
+        .modal-custom .modal-body  { padding: 20px; }
+        .modal-custom .modal-footer {
+            border-top: 1px solid var(--card-border);
+            padding: 14px 20px; background: var(--input-bg);
+        }
+
+        .form-control-custom {
+            width: 100%; padding: 10px 14px;
+            background: var(--card-bg);
+            border: 1.5px solid var(--input-border);
+            border-radius: 10px; color: var(--body-c);
+            font-family: 'Cairo', sans-serif; font-size: 13px;
+            outline: none; transition: border .2s;
+        }
+        .form-control-custom:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(200,162,39,.12); }
+
+        /* القوائم المنسدلة بنفس ارتفاع وشكل الحقول النصية */
+        select.form-control-custom {
+            appearance: none; -webkit-appearance: none;
+            background-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23999' stroke-width='1.5'/%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: left 12px center;
+            padding-left: 32px; cursor: pointer;
+        }
+
+        .form-label { font-size: 13px; font-weight: 700; color: var(--body-c); margin-bottom: 6px; display: block; }
+
+        /* نفس تنسيق .form-label — تستخدمه عدة صفحات */
+        .form-label-custom { font-size: 13px; font-weight: 700; color: var(--body-c); margin-bottom: 6px; display: block; }
+
+        .btn-save {
+            background: var(--accent); color: #fff; border: none;
+            padding: 9px 20px; border-radius: 10px;
+            font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 700;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+            transition: background .2s;
+        }
+        .btn-save:hover { background: var(--accent-h); }
+
+        .btn-cancel {
+            background: var(--input-bg); color: var(--muted); border: 1.5px solid var(--input-border);
+            padding: 8px 18px; border-radius: 10px;
+            font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 700;
+            cursor: pointer; transition: background .2s;
+        }
+        .btn-cancel:hover { background: var(--card-border); }
+
+        .btn-delete {
+            background: var(--danger); color: #fff; border: none;
+            padding: 9px 20px; border-radius: 10px;
+            font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 700;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+            transition: background .2s;
+        }
+        .btn-delete:hover { background: #a93226; }
+
+        .btn-edit-outline  { font-family:'Cairo',sans-serif; }
+        .btn-delete-outline { font-family:'Cairo',sans-serif; }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: var(--body-bg);
+            color: var(--body-c);
+            min-height: 100vh;
+            transition: background .3s, color .3s;
+        }
+
+        /* ============================================================
+           SIDEBAR
+        ============================================================ */
+        #sidebar {
+            position: fixed;
+            top: 0; right: 0;
+            width: var(--sb-w);
+            height: 100vh;
+            background: var(--sb-bg);
+            z-index: 1050;
+            display: flex;
+            flex-direction: column;
+            transition: transform .32s cubic-bezier(.4,0,.2,1);
+        }
+
+        #sidebar.collapsed { transform: translateX(100%); }
+
+        /* ---- Brand ---- */
+        .sb-brand {
+            display: flex; align-items: center; gap: 11px;
+            padding: 16px 16px 14px;
+            border-bottom: 1px solid var(--sb-border);
+            text-decoration: none;
+            flex-shrink: 0;
+            background: rgba(0,0,0,.18);
+            position: relative;
+        }
+
+        .sb-brand::after {
+            content:'';
+            position:absolute; bottom:0; left:0; right:0;
+            height:1px;
+            background: linear-gradient(90deg, transparent, var(--gold), transparent);
+            opacity: .6;
+        }
+
+        .sb-logo {
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--p600), var(--p400));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; color: #fff;
+            flex-shrink: 0; overflow: hidden;
+            border: 1.5px solid rgba(255,255,255,.15);
+        }
+
+        .sb-logo img { width:100%; height:100%; object-fit:cover; border-radius:9px; }
+
+        .sb-brand-name { color:#fff; font-size:12.5px; font-weight:800; line-height:1.3; }
+        .sb-brand-sub  { color: var(--gold-light); font-size:9.5px; font-weight:500; letter-spacing:.5px; opacity:.85; }
+
+        /* ---- Nav ---- */
+        .sb-nav {
+            flex:1; overflow-y:auto; padding:8px 10px;
+            scrollbar-width:thin;
+            scrollbar-color: rgba(255,255,255,.1) transparent;
+        }
+        .sb-nav::-webkit-scrollbar { width:3px; }
+        .sb-nav::-webkit-scrollbar-thumb { background:rgba(255,255,255,.12); border-radius:3px; }
+
+        .sb-section {
+            color: var(--sb-section);
+            font-size:9px; font-weight:800;
+            letter-spacing:2px; text-transform:uppercase;
+            padding: 15px 8px 5px;
+            display:flex; align-items:center; gap:8px;
+        }
+
+        .sb-section::after {
+            content:''; flex:1; height:1px;
+            background: rgba(255,255,255,.07);
+        }
+
+        /* Base link */
+        .sb-link {
+            display: flex; align-items: center; gap: 10px;
+            padding: 9px 10px;
+            color: var(--sb-text);
+            text-decoration: none;
+            font-size: 12.5px; font-weight: 600;
+            border-radius: 9px;
+            margin-bottom: 1px;
+            transition: all .18s;
+            cursor: pointer;
+            background: none; border: none;
+            width: 100%; text-align: right;
+            font-family: 'Cairo', sans-serif;
+            border-right: 2px solid transparent;
+        }
+
+        .sb-link:hover {
+            background: var(--sb-hover);
+            color: var(--sb-text-act);
+            border-right-color: rgba(255,255,255,.2);
+        }
+
+        .sb-link.active {
+            background: var(--sb-active-bg);
+            color: var(--sb-text-act);
+            border-right-color: var(--sb-active-border);
+        }
+
+        .sb-link i.si {
+            width:20px; font-size:15px;
+            color: var(--sb-icon); flex-shrink:0;
+            transition: color .18s;
+        }
+
+        .sb-link:hover i.si,
+        .sb-link.active i.si { color: var(--sb-icon-act); }
+
+        .sb-arrow {
+            margin-right:auto; margin-left:0;
+            font-size:10px; color:rgba(255,255,255,.2);
+            transition: transform .22s;
+        }
+
+        .sb-link[aria-expanded="true"] .sb-arrow { transform: rotate(-90deg); }
+        .sb-link[aria-expanded="true"] i.si { color: var(--sb-icon-act); }
+
+        /* Sub-menu */
+        .sb-sub { background:rgba(0,0,0,.18); border-radius:8px; padding:3px 0; margin-bottom:1px; }
+
+        .sb-sub .sb-link {
+            font-size:12px; padding:8px 12px 8px 10px;
+            color:rgba(255,255,255,.42); border-radius:7px;
+        }
+
+        .sb-sub .sb-link:hover { color:#fff; }
+
+        .sb-dot {
+            width:5px; height:5px;
+            background:rgba(255,255,255,.22); border-radius:50%;
+            flex-shrink:0; transition:background .18s;
+        }
+
+        .sb-sub .sb-link:hover .sb-dot,
+        .sb-sub .sb-link.active .sb-dot { background: var(--p300); }
+
+        /* Badge */
+        .sb-badge {
+            margin-right:auto; margin-left:0;
+            background: var(--gold); color:#1a1840;
+            font-size:9.5px; font-weight:800;
+            padding:1px 7px; border-radius:20px;
+        }
+
+        /* ---- Footer ---- */
+        .sb-footer {
+            padding:10px 12px;
+            border-top:1px solid var(--sb-border);
+            flex-shrink:0;
+            background: rgba(0,0,0,.15);
+        }
+
+        .btn-logout {
+            display:flex; align-items:center; gap:10px;
+            width:100%; padding:9px 14px;
+            background:rgba(220,53,69,.08);
+            border:1px solid rgba(220,53,69,.18);
+            border-radius:9px;
+            color:#ff8a8a;
+            font-family:'Cairo',sans-serif;
+            font-size:12.5px; font-weight:700;
+            cursor:pointer; transition:all .2s;
+            text-decoration:none;
+        }
+
+        .btn-logout:hover { background:rgba(220,53,69,.22); border-color:rgba(220,53,69,.4); color:#fff; }
+
+        /* ============================================================
+           TOPBAR
+        ============================================================ */
+        #topbar {
+            position:fixed; top:0; right:var(--sb-w); left:0;
+            height:var(--tb-h);
+            background:var(--tb-bg);
+            border-bottom:1px solid var(--tb-border);
+            display:flex; align-items:center; justify-content:space-between;
+            padding:0 22px;
+            z-index:1040;
+            box-shadow:var(--tb-shadow);
+            transition:right .32s cubic-bezier(.4,0,.2,1), background .3s;
+        }
+
+        #topbar.expanded { right:0; }
+
+        .tb-left { display:flex; align-items:center; gap:12px; }
+
+        .btn-toggle {
+            background:none; border:none;
+            font-size:20px; color:var(--muted);
+            cursor:pointer; padding:6px 9px;
+            border-radius:9px;
+            transition:background .2s, color .2s; line-height:1;
+        }
+        .btn-toggle:hover { background:var(--accent-l); color:var(--accent); }
+
+        .tb-title { font-size:15px; font-weight:800; color:var(--body-c); }
+        .tb-sub   { font-size:11px; color:var(--muted); }
+
+        /* Search */
+        .tb-search {
+            display:flex; align-items:center;
+            background:var(--input-bg);
+            border:1.5px solid var(--input-border);
+            border-radius:10px;
+            padding:0 14px; gap:8px; height:36px;
+            min-width:190px; transition:border-color .2s;
+        }
+        .tb-search:focus-within { border-color:var(--accent); }
+        .tb-search input { background:none; border:none; outline:none; font-family:'Cairo',sans-serif; font-size:13px; color:var(--body-c); width:100%; }
+        .tb-search input::placeholder { color:var(--muted); }
+        .tb-search i { color:var(--muted); font-size:14px; }
+
+        .tb-right { display:flex; align-items:center; gap:6px; }
+
+        .tb-btn {
+            width:36px; height:36px; border-radius:9px;
+            border:1.5px solid var(--input-border);
+            background:var(--input-bg); color:var(--muted);
+            display:flex; align-items:center; justify-content:center;
+            font-size:16px; cursor:pointer; transition:all .2s;
+            text-decoration:none; position:relative;
+        }
+        .tb-btn:hover { background:var(--accent-l); border-color:var(--p200); color:var(--accent); }
+
+        .theme-btn {
+            width:36px; height:36px; border-radius:9px;
+            border:1.5px solid var(--input-border);
+            background:var(--input-bg); color:var(--gold);
+            display:flex; align-items:center; justify-content:center;
+            font-size:16px; cursor:pointer; transition:all .25s;
+        }
+        .theme-btn:hover { background:var(--accent-l); border-color:var(--p300); transform:rotate(18deg); }
+
+        .tb-notif-dot {
+            position:absolute; top:6px; left:6px;
+            width:7px; height:7px;
+            background:var(--danger); border-radius:50%;
+            border:2px solid var(--tb-bg);
+        }
+
+        /* User */
+        .user-chip {
+            display:flex; align-items:center; gap:8px;
+            padding:4px 12px 4px 8px; border-radius:30px;
+            border:1.5px solid var(--input-border);
+            background:var(--input-bg); cursor:pointer;
+            transition:all .2s; text-decoration:none; color:var(--body-c);
+        }
+        .user-chip:hover { background:var(--accent-l); border-color:var(--p300); }
+        .user-av {
+            width:28px; height:28px; border-radius:50%;
+            background:linear-gradient(135deg,var(--p600),var(--p400));
+            display:flex; align-items:center; justify-content:center;
+            color:#fff; font-size:13px;
+        }
+        .user-name { font-size:13px; font-weight:700; }
+
+        /* Dropdown */
+        .dash-dd {
+            background:var(--card-bg); border:1.5px solid var(--card-border);
+            border-radius:14px; box-shadow:var(--card-shadow);
+            font-family:'Cairo',sans-serif; min-width:195px; overflow:hidden;
+        }
+        .dash-dd .dropdown-item { color:var(--body-c); font-size:13px; font-weight:600; padding:9px 16px; transition:background .15s; }
+        .dash-dd .dropdown-item:hover { background:var(--accent-l); color:var(--accent); }
+        .dash-dd .dropdown-item.text-danger { color:var(--danger) !important; }
+        .dash-dd .dropdown-item.text-danger:hover { background:#fff0f0; }
+        .dash-dd .dropdown-divider { border-color:var(--card-border); margin:4px 0; }
+
+        /* ============================================================
+           CONTENT
+        ============================================================ */
+        #main-content {
+            margin-right:var(--sb-w); margin-top:var(--tb-h);
+            padding:28px 26px;
+            min-height:calc(100vh - var(--tb-h));
+            transition:margin-right .32s cubic-bezier(.4,0,.2,1);
+        }
+        #main-content.expanded { margin-right:0; }
+
+        .dash-footer {
+            margin-top:40px; padding:14px 0;
+            border-top:1px solid var(--card-border);
+            color:var(--muted); font-size:12px; text-align:center;
+        }
+
+        /* Global card theming */
+        .card { background:var(--card-bg)!important; border-color:var(--card-border)!important; color:var(--body-c)!important; }
+        .table { color:var(--body-c)!important; }
+        .table thead th, .table td, .table th { border-color:var(--card-border)!important; }
+        .form-control, .form-select { background:var(--input-bg)!important; border-color:var(--input-border)!important; color:var(--body-c)!important; }
+
+        /* ============================================================
+           NOTIFICATION BELL
+        ============================================================ */
+        .notif-btn {
+            position: relative;
+            width: 38px; height: 38px;
+            border-radius: 10px;
+            border: 1.5px solid var(--input-border);
+            background: var(--input-bg);
+            color: var(--muted);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 17px; cursor: pointer;
+            transition: all .2s;
+        }
+        .notif-btn:hover { background: var(--accent-l); border-color: var(--o300); color: var(--accent); }
+
+        .notif-count {
+            position: absolute;
+            top: -5px; left: -5px;
+            min-width: 18px; height: 18px;
+            background: var(--danger);
+            border-radius: 20px;
+            border: 2px solid var(--tb-bg);
+            color: #fff;
+            font-size: 10px; font-weight: 800;
+            display: flex; align-items: center; justify-content: center;
+            padding: 0 4px;
+            line-height: 1;
+            animation: notif-pop .4s cubic-bezier(.34,1.56,.64,1);
+            transition: background .3s;
+        }
+        .notif-count.zero { display: none; }
+
+        @@keyframes notif-pop {
+            0%   { transform: scale(0); }
+            100% { transform: scale(1); }
+        }
+
+        /* Bell ring animation */
+        .notif-btn.has-new .bi-bell-fill {
+            animation: bell-ring .5s ease-in-out infinite alternate;
+            transform-origin: top center;
+        }
+        @@keyframes bell-ring {
+            0%   { transform: rotate(-15deg); }
+            100% { transform: rotate(15deg);  }
+        }
+
+        /* Dropdown panel */
+        .notif-dropdown {
+            position: absolute;
+            top: calc(100% + 10px);
+            left: 0;
+            width: 360px;
+            background: var(--card-bg);
+            border: 1.5px solid var(--card-border);
+            border-radius: 18px;
+            box-shadow: 0 20px 60px rgba(0,0,0,.18);
+            z-index: 2000;
+            overflow: hidden;
+            display: none;
+            flex-direction: column;
+            font-family: 'Cairo', sans-serif;
+            animation: slide-down .2s ease;
+        }
+        .notif-dropdown.open { display: flex; }
+
+        @@keyframes slide-down {
+            from { opacity:0; transform:translateY(-10px); }
+            to   { opacity:1; transform:translateY(0);      }
+        }
+
+        /* Header */
+        .nd-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 16px 18px 12px;
+            border-bottom: 1px solid var(--card-border);
+        }
+        .nd-head-title {
+            font-size: 14px; font-weight: 800; color: var(--body-c);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .nd-head-title span.count-badge {
+            background: var(--accent-l);
+            color: var(--accent);
+            font-size: 11px; font-weight: 800;
+            padding: 2px 8px; border-radius: 20px;
+        }
+        .nd-mark-all {
+            font-size: 12px; font-weight: 700;
+            color: var(--accent); cursor: pointer;
+            border: none; background: none;
+            font-family: 'Cairo', sans-serif;
+            transition: opacity .2s;
+        }
+        .nd-mark-all:hover { opacity: .75; }
+
+        /* Tabs */
+        .nd-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--card-border);
+            padding: 0 12px;
+        }
+        .nd-tab {
+            padding: 8px 12px;
+            font-size: 12px; font-weight: 700;
+            color: var(--muted); cursor: pointer;
+            border: none; background: none;
+            border-bottom: 2px solid transparent;
+            font-family: 'Cairo', sans-serif;
+            transition: all .2s;
+            margin-bottom: -1px;
+        }
+        .nd-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+        /* List */
+        .nd-list {
+            overflow-y: auto;
+            max-height: 380px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--card-border) transparent;
+        }
+
+        /* Item */
+        .nd-item {
+            display: flex; align-items: flex-start; gap: 12px;
+            padding: 13px 18px;
+            border-bottom: 1px solid var(--card-border);
+            cursor: pointer;
+            transition: background .15s;
+            text-decoration: none;
+            color: inherit;
+            position: relative;
+        }
+        .nd-item:last-child { border-bottom: none; }
+        .nd-item:hover { background: var(--accent-l); }
+        .nd-item.unread { background: var(--input-bg); }
+        .nd-item.unread:hover { background: var(--accent-l); }
+
+        /* Unread dot */
+        .nd-item.unread::before {
+            content: '';
+            position: absolute;
+            top: 18px; left: 14px;
+            width: 7px; height: 7px;
+            background: var(--accent);
+            border-radius: 50%;
+        }
+
+        /* Priority strip */
+        .nd-item.priority-high   { border-right: 3px solid var(--warn); }
+        .nd-item.priority-critical { border-right: 3px solid var(--danger); }
+
+        .nd-icon-wrap {
+            width: 38px; height: 38px;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 17px; flex-shrink: 0;
+        }
+
+        .nd-body { flex: 1; min-width: 0; }
+        .nd-title {
+            font-size: 13px; font-weight: 700;
+            color: var(--body-c);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .nd-msg {
+            font-size: 12px; color: var(--muted);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            margin-top: 2px;
+        }
+        .nd-time { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+        /* Empty */
+        .nd-empty {
+            text-align: center; padding: 40px 20px;
+            color: var(--muted); font-size: 13px;
+        }
+        .nd-empty i { font-size: 38px; opacity: .3; display: block; margin-bottom: 10px; }
+
+        /* Footer */
+        .nd-footer {
+            padding: 10px 18px;
+            border-top: 1px solid var(--card-border);
+            text-align: center;
+        }
+        .nd-footer a {
+            font-size: 12.5px; font-weight: 700;
+            color: var(--accent); text-decoration: none;
+        }
+        .nd-footer a:hover { text-decoration: underline; }
+
+        @@media (max-width: 420px) { .notif-dropdown { width: 300px; left: auto; right: -80px; } }
+
+        /* Mobile overlay */
+        #sb-overlay {
+            display:none; position:fixed; inset:0;
+            background:rgba(0,0,0,.55); z-index:1045;
+            opacity:0; pointer-events:none; transition:opacity .3s;
+            backdrop-filter:blur(2px);
+        }
+
+        @@media (max-width:991px) {
+            #sidebar { transform:translateX(100%); }
+            #sidebar.open { transform:translateX(0); }
+            #topbar { right:0!important; }
+            #main-content { margin-right:0!important; }
+            #sb-overlay { display:block; }
+            #sb-overlay.visible { opacity:1; pointer-events:all; }
+            .tb-search { min-width:120px; }
+        }
+    </style>
+    @RenderSection("Styles", required: false)
+</head>
+<body>
+@* Anti-Forgery Token for AJAX requests *@
+@Html.AntiForgeryToken()
+
+<div id="sb-overlay" onclick="toggleSidebar()"></div>
+
+<!-- =================== SIDEBAR =================== -->
+<nav id="sidebar">
+
+    <a class="sb-brand" asp-controller="Home" asp-action="Index">
+        <div class="sb-logo" style="background:#fdfdf8;">
+            @if (ViewBag.LogoUrl != null)
+            {
+                <img src="~/upload/@ViewBag.LogoUrl" alt="logo" />
+            }
+            else
+            {
+                <img src="~/img/logoLaw.png" alt="شركة ليبيا للتأمين" style="object-fit:contain;padding:2px;" />
+            }
+        </div>
+        <div>
+            <div class="sb-brand-name">@(ViewBag.SiteName ?? "الإدارة القانونية")</div>
+            <div class="sb-brand-sub">Libya Insurance Co.</div>
+        </div>
+    </a>
+
+    <div class="sb-nav">
+
+        <!-- ====== القائمة الرئيسية ====== -->
+        <div class="sb-section">القائمة الرئيسية</div>
+
+        <a class="sb-link" asp-controller="Admin" asp-action="Index">
+            <i class="bi bi-grid-1x2 si"></i><span>لوحة التحكم</span>
+        </a>
+
+        <a class="sb-link" asp-controller="Dashboard" asp-action="Index">
+            <i class="bi bi-bar-chart-line si"></i><span>الإحصائيات والتقارير</span>
+        </a>
+
+       @*  <a class="sb-link" href="#">
+            <i class="bi bi-calendar3 si"></i><span>التقويم القانوني</span>
+        </a> *@
+
+        <!-- ====== السجلات ====== -->
+
+            <div class="sb-section">السجلات</div>
+
+            <button class="sb-link" data-bs-toggle="collapse" data-bs-target="#cStaff" aria-expanded="false">
+                <i class="bi bi-people si"></i>
+                <span>السجلات </span>
+                <i class="bi bi-chevron-left sb-arrow"></i>
+            </button>
+            <div class="collapse" id="cStaff">
+                <div class="sb-sub">
+                    <!-- سجل قيد الدعاوي -->
+                    <a class="sb-link" href="@Url.Action("Index", "Lawsuit")">
+                        <i class="bi bi-journal-text si"></i><span>سجل قيد الدعاوي</span>
+                    </a>
+
+                    <!-- سجل الوثائق القانونية -->
+                    <a class="sb-link" href="@Url.Action("Index", "DocumentRecord")">
+                        <i class="bi bi-file-earmark-text si"></i><span>سجل الوثائق القانونية</span>
+                    </a>
+
+                    <!-- سجل البريد الوارد والصادر -->
+                    <a class="sb-link" href="@Url.Action("Index", "MailRecord")">
+                        <i class="bi bi-envelope si"></i><span>سجل البريد الوارد والصادر</span>
+                    </a>
+
+                    <!-- سجل الصحائف المعلنة -->
+                    <a class="sb-link" href="@Url.Action("Index", "AnnouncedSession")">
+                        <i class="bi bi-newspaper si"></i><span> سجل الصحائف المعلنة</span>
+                    </a>
+                    <!-- الاحكام المنفذة -->
+                    <a class="sb-link" href="@Url.Action("Index", "ExecutedJudgment")">
+                        <i class="bi bi-check2-circle si"></i><span>سجل الأحكام المنفّذة</span>
+                    </a>
+                    <!-- الاحكام الصادرة لصالح الشركة -->
+                    <a class="sb-link" href="@Url.Action("Index", "CompanyVerdict")">
+                        <i class="bi bi-trophy si"></i><span>سجل الأحكام لصالح/ضد الشركة</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- ====== القضايا  ====== -->
+            <div class="sb-section"> القضايا</div>
+
+            <button class="sb-link" data-bs-toggle="collapse" data-bs-target="#cConsult" aria-expanded="false">
+                <i class="bi bi-chat-square-text si"></i>
+                <span>القضايا</span>
+                <i class="bi bi-chevron-left sb-arrow"></i>
+            </button>
+            <div class="collapse" id="cConsult">
+                <div class="sb-sub">
+                    <!-- القضايا الاستئنافية -->
+                    <a class="sb-link" href="@Url.Action("Index", "AppealCases")">
+                        <i class="bi bi-arrow-repeat si"></i><span>القضايا الاستئنافية</span>
+                    </a>
+
+                    <!-- الطعون امام المحكمة العليا -->
+                    <a class="sb-link" href="@Url.Action("Index", "SupremeCourt")">
+                        <i class="bi bi-bank si"></i><span>الطعون - المحكمة العليا</span>
+                    </a>
+                    
+                </div>
+            </div>
+                              
+
+            <!-- ====== تسويات  ====== -->
+       
+            <div class="sb-section">تسويات </div>
+        <!-- تسوية الحجوزات -->
+        <a class="sb-link" href="@Url.Action("Index","ReservationsSettlement")">
+            <i class="bi bi-calendar-check si"></i><span>تسوية الحجوزات</span>
+        </a>
+            <!-- متابعة ادارة القضايا -->
+            <a class="sb-link" href="@Url.Action("Index", "CaseManagement")">
+                <i class="bi bi-briefcase si"></i><span>تسوية اتعاب ادارة القضايا</span>
+            </a>
+
+            <!-- تسوية أتعاب المحامين الخواص -->
+            <a class="sb-link" href="@Url.Action("Index", "PrivateLawyerFees")">
+                <i class="bi bi-person-lines-fill si"></i><span>تسوية أتعاب المحامين الخواص</span>
+            </a>
+
+        <!-- ====== أذونات ====== -->
+        <div class="sb-section">أذونات المحكمة</div>
+        <a class="sb-link" href="@Url.Action("Index","CourtPermissions")">
+            <i class="bi bi-building-check si"></i><span>أذونات المحكمة</span>
+        </a>
+        <a class="sb-link" href="@Url.Action("MemberDashboard","CourtPermissions")">
+            <i class="bi bi-person-badge si"></i><span>لوحة تحكم العضو</span>
+        </a>
+
+        <!-- ====== الاستشارات ====== -->
+        <div class="sb-section">الاستشارات القانونية</div>
+
+        <button class="sb-link" data-bs-toggle="collapse" data-bs-target="#cConsult" aria-expanded="false">
+            <i class="bi bi-chat-square-text si"></i>
+            <span>الاستشارات</span>
+            <i class="bi bi-chevron-left sb-arrow"></i>
+        </button>
+        <div class="collapse" id="cConsult">
+            <div class="sb-sub">
+                <a class="sb-link" href="@Url.Action("Index","Consultation")">
+                    <span class="sb-dot"></span><span>الاستشارات</span>
+                </a>
+                <a class="sb-link" href="@Url.Action("Index","LegalOpinions")">
+                    <span class="sb-dot"></span><span>الآراء القانونية</span>
+                </a>
+                <a class="sb-link" href="@Url.Action("Index","LegalDecisions")">
+                    <span class="sb-dot"></span><span>القرارات</span>
+                </a>
+                <a class="sb-link" href="@Url.Action("Index","Contracts")">
+                    <span class="sb-dot"></span><span>العقود</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- ====== الخزينة  ====== -->
+        <div class="sb-section">الخزينة</div>
+
+        <a class="sb-link" href="@Url.Action("Index","Treasury")">
+            <i class="bi bi-safe si"></i><span> الخزينة</span>
+        </a>
+
+@*         <a class="sb-link" href="@Url.Action("Index","Investments")">
+            <i class="bi bi-graph-up-arrow si"></i><span>منظومة الاستثمارات</span>
+        </a>
+
+        <a class="sb-link" href="@Url.Action("Index","FeesSettlement")">
+            <i class="bi bi-currency-dollar si"></i><span>تسوية الأتعاب</span>
+        </a>
+ *@
+        <!-- ====== التواصل ====== -->
+        <div class="sb-section">التواصل</div>
+
+        <a class="sb-link" href="@Url.Action("SendEmail","Mail")">
+            <i class="bi bi-envelope-at si"></i><span>البريد الإلكتروني</span>
+        </a>
+
+        <a class="sb-link" href="@Url.Action("Index","Library")">
+            <i class="bi bi-bank2 si"></i><span>المكتبة والبحث القانوني</span>
+        </a>
+
+        <!-- ====== الموارد البشرية ====== -->
+        <div class="sb-section">الموارد البشرية</div>
+
+        <button class="sb-link" data-bs-toggle="collapse" data-bs-target="#cStaff" aria-expanded="false">
+            <i class="bi bi-people si"></i>
+            <span>الموارد البشرية </span>
+            <i class="bi bi-chevron-left sb-arrow"></i>
+        </button>
+        <div class="collapse" id="cStaff">
+            <div class="sb-sub">
+               @*  <a class="sb-link" href="@Url.Action("Index","lawyer")">
+                    <span class="sb-dot"></span><span>المحامون</span>
+                </a> *@
+                @* <a class="sb-link" href="@Url.Action("Index","Employees")">
+                    <span class="sb-dot"></span><span>الموظفون</span>
+                </a> *@
+                <a class="sb-link" href="@Url.Action("Index","Branches")">
+                    <span class="sb-dot"></span><span>الفروع</span>
+                </a>
+                <a class="sb-link" href="@Url.Action("Index","Court")">
+                    <span class="sb-dot"></span><span>المحاكم</span>
+                </a>
+                <a class="sb-link" href="@Url.Action("Index","Plaintiffs")">
+                    <span class="sb-dot"></span><span>المدعون</span>
+                </a>
+                <a class="sb-link" href="@Url.Action("Index","Defendant")">
+                    <span class="sb-dot"></span><span>المدعى عليهم</span>
+                </a>
+                <a class="sb-link" href="@Url.Action("Index","LegalDivision")">
+                    <span class="sb-dot"></span><span>الدوائر القانونية</span>
+                </a>
+                <a class="sb-link" href="@Url.Action("Index","Bank")">
+                    <span class="sb-dot"></span><span>المصارف</span>
+                </a>
+                <a class="sb-link" href="@Url.Action("Index","Departments")">
+                    <span class="sb-dot"></span><span>الإدارات</span>
+                </a>
+                <a class="sb-link" href="@Url.Action("Index","LegalMember")">
+                    <span class="sb-dot"></span><span>الأعضاء القانونيون</span>
+                </a>
+
+                <a class="sb-link" href="@Url.Action("Index","PrivateLawyer")">
+                    <span class="sb-dot"></span><span>المحامون الخواص</span>
+                </a>
+               @*  <a class="sb-link" href="@Url.Action("Index","StaffRole")">
+                    <span class="sb-dot"></span><span>الأدوار الوظيفية</span>
+                </a> *@
+            </div>
+        </div>
+
+        <!-- ====== المستخدمون والنظام ====== -->
+        <div class="sb-section">المستخدمون والنظام</div>
+
+        <button class="sb-link" data-bs-toggle="collapse" data-bs-target="#cUsers" aria-expanded="false">
+            <i class="bi bi-person-lock si"></i>
+            <span>المستخدمين</span>
+            <i class="bi bi-chevron-left sb-arrow"></i>
+        </button>
+        <div class="collapse" id="cUsers">
+            <div class="sb-sub">
+                <a class="sb-link" href="@Url.Action("Index","Users")">
+                    <span class="sb-dot"></span><span> المستخدمين</span>
+                </a>
+                @* <a class="sb-link" href="@Url.Action("CreateUser","Users")">
+                    <span class="sb-dot"></span><span>إضافة مستخدم</span>
+                </a> *@
+            </div>
+        </div>
+
+        <button class="sb-link" data-bs-toggle="collapse" data-bs-target="#cRoles" aria-expanded="false">
+            <i class="bi bi-shield-check si"></i>
+            <span>الأدوار والصلاحيات</span>
+            <i class="bi bi-chevron-left sb-arrow"></i>
+        </button>
+        <div class="collapse" id="cRoles">
+            <div class="sb-sub">
+                <a class="sb-link" href="@Url.Action("Index","Roles")">
+                    <span class="sb-dot"></span><span> الأدوار والصلاحيات </span>
+                </a>
+                @* <a class="sb-link" href="@Url.Action("CreateRole","Roles")">
+                    <span class="sb-dot"></span><span>إضافة دور</span>
+                </a> *@
+            </div>
+        </div>
+
+        <a class="sb-link" href="@Url.Action("Index","UserActivity")">
+            <i class="bi bi-activity si"></i><span>حركة المستخدمين</span>
+        </a>
+
+        <a class="sb-link" href="@Url.Action("Index","Trash")">
+            <i class="bi bi-trash3 si"></i><span>سلة المحذوفات</span>
+        </a>
+
+        <!-- ====== الإعدادات ====== -->
+        <div class="sb-section">الإعدادات</div>
+
+        <button class="sb-link" data-bs-toggle="collapse" data-bs-target="#cSettings" aria-expanded="false">
+            <i class="bi bi-gear si"></i>
+            <span>إعدادات النظام</span>
+            <i class="bi bi-chevron-left sb-arrow"></i>
+        </button>
+        <div class="collapse" id="cSettings">
+            <div class="sb-sub">
+                @if (User.IsInRole("Prog"))
+                {
+                    <a class="sb-link" href="@Url.Action("SiteState","Admin")">
+                        <span class="sb-dot"></span><span>حالة الموقع</span>
+                    </a>
+                }
+                <a class="sb-link" href="@Url.Action("SiteDetails","Admin")">
+                    <span class="sb-dot"></span><span>معلومات الموقع</span>
+                </a>
+                <a class="sb-link" href="@Url.Action("EmailSettings","Mail")">
+                    <span class="sb-dot"></span><span>إعدادات البريد</span>
+                </a>
+            </div>
+        </div>
+
+        <a class="sb-link" asp-action="UserProfile" asp-controller="Account" asp-route-UserId="">
+            <i class="bi bi-person-circle si"></i><span>الملف الشخصي</span>
+        </a>
+
+    </div>
+
+    <div class="sb-footer">
+        <a href="@Url.Action("Logout","Account")" class="btn-logout">
+            <i class="bi bi-box-arrow-left"></i><span>تسجيل الخروج</span>
+        </a>
+    </div>
+
+</nav>
+
+<!-- =================== TOPBAR =================== -->
+<header id="topbar">
+    <div class="tb-left">
+        <button class="btn-toggle" onclick="toggleSidebar()">
+            <i class="bi bi-list"></i>
+        </button>
+        <div>
+            <div class="tb-title">@(ViewData["Title"] ?? "لوحة التحكم")</div>
+            <div class="tb-sub">@(ViewBag.SiteName ?? "الإدارة القانونية")</div>
+        </div>
+    </div>
+
+    <div class="tb-right">
+
+        <div class="tb-search d-none d-md-flex">
+            <i class="bi bi-search"></i>
+            <input type="text" placeholder="بحث في القضايا..." />
+        </div>
+
+        <button class="theme-btn" onclick="toggleTheme()" title="تغيير الإضاءة">
+            <i class="bi bi-sun-fill" id="themeIcon"></i>
+        </button>
+
+        <a class="tb-btn" asp-controller="Home" asp-action="About" title="نبذة عن المنظومة">
+            <i class="bi bi-info-circle"></i>
+        </a>
+
+        <!-- ===== NOTIFICATION BELL ===== -->
+        <div style="position:relative;" id="notifWrapper">
+            <button class="notif-btn" id="notifBtn" onclick="toggleNotif(event)" title="الإشعارات">
+                <i class="bi bi-bell-fill"></i>
+                <span class="notif-count zero" id="notifCount">0</span>
+            </button>
+
+            <div class="notif-dropdown" id="notifDropdown">
+                <!-- Head -->
+                <div class="nd-head">
+                    <div class="nd-head-title">
+                        <i class="bi bi-bell-fill" style="color:var(--accent)"></i>
+                        الإشعارات
+                        <span class="count-badge" id="ndUnreadBadge">0</span>
+                    </div>
+                    <button class="nd-mark-all" onclick="markAllRead()">تعيين الكل مقروء</button>
+                </div>
+
+                <!-- Tabs -->
+                <div class="nd-tabs">
+                    <button class="nd-tab active" onclick="filterNotif('all',this)">الكل</button>
+                    <button class="nd-tab" onclick="filterNotif('unread',this)">غير مقروء</button>
+                    <button class="nd-tab" onclick="filterNotif('critical',this)">🔴 عاجل</button>
+                </div>
+
+                <!-- List -->
+                <div class="nd-list" id="notifList">
+                    <div class="nd-empty">
+                        <i class="bi bi-bell-slash"></i>
+                        جاري تحميل الإشعارات...
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <div class="nd-footer">
+                    <a href="@Url.Action("Index","Notifications")">
+                        عرض كل الإشعارات &nbsp;<i class="bi bi-arrow-left-short"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <a class="tb-btn" href="@Url.Action("Index","UserActivity")" title="حركة المستخدمين">
+            <i class="bi bi-activity"></i>
+        </a>
+
+        <a class="tb-btn" href="@Url.Action("Index","Trash")" title="سلة المحذوفات">
+            <i class="bi bi-trash3"></i>
+        </a>
+
+        <a class="tb-btn" href="@Url.Action("SiteDetails","Admin")" title="الإعدادات">
+            <i class="bi bi-gear"></i>
+        </a>
+
+        <div class="dropdown">
+            <div class="user-chip" data-bs-toggle="dropdown" aria-expanded="false">
+                <div class="user-av"><i class="bi bi-person-fill"></i></div>
+                <span class="user-name d-none d-sm-inline">@User.Identity?.Name</span>
+                <i class="bi bi-chevron-down" style="font-size:10px;opacity:.5;"></i>
+            </div>
+            <ul class="dropdown-menu dash-dd dropdown-menu-start shadow mt-2">
+                <li>
+                    <a class="dropdown-item py-2" asp-action="UserProfile" asp-controller="Account" asp-route-UserId="">
+                        <i class="bi bi-person me-2"></i>الملف الشخصي
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item py-2" asp-action="ChangePassword" asp-controller="Account">
+                        <i class="bi bi-key me-2"></i>تغيير كلمة المرور
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item py-2" href="@Url.Action("Index","UserActivity")">
+                        <i class="bi bi-clock-history me-2"></i>حركتي في النظام
+                    </a>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                    <a class="dropdown-item py-2 text-danger" asp-action="Logout" asp-controller="Account">
+                        <i class="bi bi-box-arrow-left me-2"></i>تسجيل الخروج
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+    </div>
+</header>
+
+<!-- =================== MAIN =================== -->
+<main id="main-content">
+
+    <!-- زر الرجوع للصفحة السابقة -->
+    <button id="btn-go-back" onclick="history.back()" title="رجوع"
+            style="display:none;position:fixed;bottom:28px;left:24px;z-index:999;
+                   width:44px;height:44px;border-radius:50%;border:none;cursor:pointer;
+                   background:var(--o700);color:#fff;font-size:20px;
+                   box-shadow:0 4px 16px rgba(0,0,0,.25);
+                   align-items:center;justify-content:center;transition:background .2s;">
+        <i class="bi bi-arrow-right"></i>
+    </button>
+
+    @* ─── شريط الإشعار المعلق لتقارير الجلسات ─── *@
+    @{
+        int _stickyCount = 0;
+        var _currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (!string.IsNullOrEmpty(_currentUserId))
+        {
+            var _db2 = (LegalDepatment.Models.ApplicationDbContext)
+                ViewContext.HttpContext.RequestServices
+                    .GetRequiredService(typeof(LegalDepatment.Models.ApplicationDbContext));
+
+            _stickyCount = _db2.NotificationUsers
+                .Where(x =>
+                    x.UserId == _currentUserId &&
+                    !x.IsRead &&
+                    x.Notification.IsPersistent &&
+                    x.Notification.Type == LegalDepatment.Models.Entities.NotificationType.CourtPermReport)
+                .Count();
+        }
+    }
+    @if (_stickyCount > 0)
+    {
+        <div style="background:linear-gradient(90deg,#c0392b,#e74c3c);color:#fff;padding:12px 24px;
+                    display:flex;align-items:center;gap:14px;border-radius:10px;margin-bottom:20px;
+                    box-shadow:0 4px 16px rgba(192,57,43,.3)">
+            <i class="bi bi-exclamation-triangle-fill" style="font-size:1.4rem;flex-shrink:0"></i>
+            <span style="font-size:.88rem">
+                <strong>@_stickyCount تقرير جلسة معلق!</strong>
+                — يجب تعبئة @(_stickyCount == 1 ? "التقرير" : "التقارير") قبل المتابعة.
+            </span>
+            <a href="@Url.Action("Index","CourtPermissions",new{status="ApprovedPending"})"
+               style="margin-right:auto;color:#fff;font-weight:700;text-decoration:underline;font-size:.85rem;white-space:nowrap">
+                فتح الطلبات المعلقة <i class="bi bi-arrow-left"></i>
+            </a>
+        </div>
+    }
+
+    @RenderBody()
+    <footer class="dash-footer">
+        &copy; @DateTime.Now.Year &nbsp;—&nbsp; @(ViewBag.SiteName ?? "الإدارة القانونية — شركة ليبيا للتأمين") &nbsp;|&nbsp; جميع الحقوق محفوظة
+    </footer>
+</main>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    function toggleSidebar() {
+        var sb=document.getElementById('sidebar'), ov=document.getElementById('sb-overlay'),
+            tb=document.getElementById('topbar'),  mc=document.getElementById('main-content'),
+            mob=window.innerWidth<992;
+        if(mob){ sb.classList.toggle('open'); ov.classList.toggle('visible'); }
+        else   { sb.classList.toggle('collapsed'); tb.classList.toggle('expanded'); mc.classList.toggle('expanded'); }
+    }
+
+    document.querySelectorAll('#sidebar a.sb-link').forEach(function(l){
+        l.addEventListener('click',function(){ if(window.innerWidth<992){ document.getElementById('sidebar').classList.remove('open'); document.getElementById('sb-overlay').classList.remove('visible'); }});
+    });
+
+    (function(){
+        var path=window.location.pathname.toLowerCase();
+        document.querySelectorAll('#sidebar .sb-link').forEach(function(l){
+            var href=l.getAttribute('href');
+            if(href&&href!=='#'&&path.indexOf(href.toLowerCase().split('?')[0])!==-1){
+                l.classList.add('active');
+                var col=l.closest('.collapse');
+                if(col){ new bootstrap.Collapse(col,{toggle:false}).show(); }
+            }
+        });
+    })();
+
+    (function(){ applyTheme(localStorage.getItem('legalTheme')||'light'); })();
+
+    // زر الرجوع — يظهر فقط إذا في صفحة سابقة في التاريخ
+    (function(){
+        var btn = document.getElementById('btn-go-back');
+        if(!btn) return;
+        if(window.history.length > 1){
+            btn.style.display = 'flex';
+        }
+        btn.addEventListener('mouseenter', function(){ this.style.background='var(--o600)'; });
+        btn.addEventListener('mouseleave', function(){ this.style.background='var(--o700)'; });
+    })();
+
+    function applyTheme(t){
+        document.documentElement.setAttribute('data-theme',t);
+        var ic=document.getElementById('themeIcon');
+        if(ic) ic.className=t==='dark'?'bi bi-moon-stars-fill':'bi bi-sun-fill';
+        localStorage.setItem('legalTheme',t);
+    }
+
+    function toggleTheme(){
+        applyTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+    }
+
+    /* ================================================================
+       NOTIFICATION SYSTEM
+    ================================================================ */
+    var _notifData   = [];
+    var _notifFilter = 'all';
+
+    /* ── icons / colours per type ── */
+    var typeMap = {
+        NewCase:         { icon:'bi-journal-plus',          color:'#4a6528', label:'دعوى جديدة' },
+        UpcomingSession: { icon:'bi-calendar-event',        color:'#2980b9', label:'جلسة قادمة' },
+        JudgmentIssued:  { icon:'bi-check2-circle',         color:'#27ae60', label:'حكم صادر'  },
+        NewAppeal:       { icon:'bi-arrow-repeat',          color:'#e67e22', label:'طعن جديد'  },
+        NewConsultation: { icon:'bi-chat-square-text',      color:'#9b59b6', label:'استشارة'   },
+        ApprovalNeeded:  { icon:'bi-hand-thumbs-up',        color:'#c0392b', label:'موافقة'     },
+        MonthlyReport:   { icon:'bi-file-earmark-bar-graph',color:'#1abc9c', label:'تقرير'      },
+        TreasuryCheck:   { icon:'bi-safe',                  color:'#c8a227', label:'صك خزينة'  },
+        UserActivity:    { icon:'bi-activity',              color:'#6b8c3a', label:'حركة'       },
+        SystemAlert:     { icon:'bi-exclamation-triangle',  color:'#c0392b', label:'تنبيه'      },
+    };
+
+    /* ── toggle dropdown ── */
+    function toggleNotif(e){
+        e.stopPropagation();
+        var dd = document.getElementById('notifDropdown');
+        var isOpen = dd.classList.contains('open');
+        closeNotif();
+        if(!isOpen){ dd.classList.add('open'); loadNotifications(); }
+    }
+
+    function closeNotif(){
+        document.getElementById('notifDropdown').classList.remove('open');
+    }
+
+    document.addEventListener('click', function(e){
+        if(!document.getElementById('notifWrapper').contains(e.target)) closeNotif();
+    });
+
+    /* ── load from server ── */
+    function loadNotifications(){
+        fetch('@Url.Action("GetDropdown","Notifications")', { credentials:'same-origin' })
+            .then(r => r.json())
+            .then(data => {
+                _notifData = data.items || [];
+                updateBell(data.count || 0);
+                renderList(_notifFilter);
+            })
+            .catch(() => {});
+    }
+
+    function updateBell(count){
+        var badge  = document.getElementById('notifCount');
+        var ubadge = document.getElementById('ndUnread');
+        var btn    = document.getElementById('notifBtn');
+        if(badge){
+            badge.textContent = count > 0 ? count : '';
+            badge.classList.toggle('zero', count <= 0);
+        }
+        if(btn) btn.classList.toggle('has-new', count > 0);
+        if(ubadge) ubadge.textContent = count > 0 ? count + ' غير مقروء' : 'لا توجد إشعارات جديدة';
+    }
+
+    function renderList(filter){
+        var list = document.getElementById('notifList');
+        if(!list) return;
+        var items = filter === 'all' ? _notifData :
+                    filter === 'unread' ? _notifData.filter(function(n){ return !n.isRead; }) :
+                    _notifData.filter(function(n){ return n.isCritical; });
+        if(!items.length){
+            list.innerHTML = '<div class="nd-empty"><i class="bi bi-bell-slash"></i><p>لا توجد إشعارات</p></div>';
+            return;
+        }
+        list.innerHTML = items.map(function(n){
+            return '<div class="nd-item' + (n.isRead ? '' : ' unread') + '" onclick="markRead(\''+n.id+'\')">' +
+                   '<div class="nd-icon"><i class="bi bi-bell' + (n.isCritical ? '-fill text-danger' : '') + '"></i></div>' +
+                   '<div class="nd-body"><div class="nd-msg">' + n.message + '</div>' +
+                   '<div class="nd-time">' + n.time + '</div></div></div>';
+        }).join('');
+    }
+
+    function filterNotif(f, btn){
+        _notifFilter = f;
+        document.querySelectorAll('.nd-tab').forEach(function(t){ t.classList.remove('active'); });
+        btn.classList.add('active');
+        renderList(f);
+    }
+
+    function markRead(id){
+        fetch('@Url.Action("MarkRead","Notifications")/' + id, { method:'POST', credentials:'same-origin',
+            headers:{ 'RequestVerificationToken': document.querySelector('input[name=__RequestVerificationToken]')?.value || '' }
+        }).then(function(){ loadNotifications(); }).catch(function(){});
+    }
+
+    function markAllRead(){
+        fetch('@Url.Action("MarkAllRead","Notifications")', { method:'POST', credentials:'same-origin' })
+            .then(function(){ loadNotifications(); }).catch(function(){});
+    }
+
+    loadNotifications();
+    setInterval(loadNotifications, 60000);
+</script>
+
+<partial name="Partial/_QuickAdd" />
+
+@RenderSection("Scripts", required: false)
+
+</body>
+</html>

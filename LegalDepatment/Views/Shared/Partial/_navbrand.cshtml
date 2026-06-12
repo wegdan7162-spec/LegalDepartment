@@ -1,0 +1,12 @@
+@if (ViewBag.LogoUrl != null)
+{
+    <a class="navbar-brand" asp-controller="Home" asp-action="Index">
+        <img src="~/upload/@ViewBag.LogoUrl" alt="logo" style="height:40px;" />
+    </a>
+}
+else
+{
+    <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">
+        @(ViewBag.SiteName ?? "الادارة القانونية")
+    </a>
+}

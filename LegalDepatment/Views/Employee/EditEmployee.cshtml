@@ -1,0 +1,152 @@
+﻿@model Employee
+
+@{
+    ViewData["Title"] = "Edit Employee";
+}
+
+<style>
+    .section-title {
+        font-weight: 600;
+        color: #495057;
+        margin-top: 30px;
+        margin-bottom: 15px;
+        border-left: 4px solid #0d6efd;
+        padding-left: 10px;
+    }
+</style>
+
+<div class="container pt-4" style="min-height:75vh">
+
+    <h3 class="fw-bold mb-4">Edit Employee</h3>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-body p-4 p-lg-5">
+
+                    <!-- User Card -->
+                    <div class="d-flex justify-content-between align-items-center mb-4 p-3 bg-light rounded-3">
+                        <div>
+                            <div class="fw-semibold">User Account</div>
+                            <small class="text-muted">@Model.ApplicationUser.Email</small>
+                        </div>
+
+                        <a asp-action="EditUser"
+                           asp-controller="Users"
+                           asp-route-id="@Model.ApplicationUser.Id"
+                           class="btn btn-outline-secondary">
+                            <i class="bi bi-person"></i> Edit User
+                        </a>
+                    </div>
+
+                    <form asp-action="EditEmployee">
+
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-4"></div>
+
+                        <div class="section-title">Employee Information</div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Name" class="form-label fw-semibold"></label>
+                                <input asp-for="Name" class="form-control" />
+                                <span asp-validation-for="Name" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="WorkPhone" class="form-label fw-semibold"></label>
+                                <input asp-for="WorkPhone" class="form-control" />
+                                <span asp-validation-for="WorkPhone" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Address" class="form-label fw-semibold"></label>
+                                <input asp-for="Address" class="form-control" />
+                                <span asp-validation-for="Address" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="YearsOfExperience" class="form-label fw-semibold"></label>
+                                <input asp-for="YearsOfExperience" class="form-control" />
+                                <span asp-validation-for="YearsOfExperience" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Specialization" class="form-label fw-semibold"></label>
+                                <input asp-for="Specialization" class="form-control" />
+                                <span asp-validation-for="Specialization" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-12 mb-3">
+                                <label asp-for="Bio" class="form-label fw-semibold"></label>
+                                <textarea asp-for="Bio" class="form-control" rows="4"></textarea>
+                                <span asp-validation-for="Bio" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="section-title">System Information</div>
+
+                        <div class="alert alert-info rounded-3">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <b>@Html.DisplayNameFor(m => m.Created):</b><br />
+                                    @Html.DisplayFor(m => m.CreatedDateLocalTime)
+                                    @Html.HiddenFor(m => m.Created)
+                                </div>
+                                <div class="col-md-6">
+                                    <b>@Html.DisplayNameFor(m => m.Modified):</b><br />
+                                    @Html.DisplayFor(m => m.ModifiedDateLocalTime)
+                                </div>
+                            </div>
+                        </div>
+
+                        <input type="hidden" asp-for="UserId" />
+
+                        <div class="mt-4 pt-3 border-top">
+                            <div class="row">
+                                <div class="col-md-4 mb-2 mb-md-0">
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        Update
+                                    </button>
+                                </div>
+
+                                <div class="col-md-4 mb-2 mb-md-0">
+                                    @if (Model.ApplicationUser.Approval == false)
+                                    {
+                                        <a asp-action="ChangeEmployeeApproval"
+                                           asp-route-userId="@Model.UserId"
+                                           class="btn btn-success w-100">
+                                            Approval
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <a asp-action="ChangeEmployeeApproval"
+                                           asp-route-userId="@Model.UserId"
+                                           class="btn btn-warning w-100">
+                                            DisApproval
+                                        </a>
+                                    }
+                                </div>
+
+                                <div class="col-md-4">
+                                    <a asp-action="Index" class="btn btn-outline-primary w-100">
+                                        Employees List
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+

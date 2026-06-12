@@ -1,0 +1,308 @@
+@model List<LegalDepatment.Models.Entities.LegalMember>
+@using LegalDepatment.Models.Entities
+
+@{
+    ViewData["Title"] = "الأعضاء القانونيون";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<div class="container-fluid content-area">
+
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-person-badge me-2"></i>الأعضاء القانونيون</h4>
+            <small class="text-muted">إجمالي الأعضاء: <strong>@Model.Count</strong></small>
+        </div>
+        <button class="btn-p" data-bs-toggle="modal" data-bs-target="#addModal">
+            <i class="bi bi-plus-lg"></i> إضافة عضو
+        </button>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-3">
+            <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-3">
+            <i class="bi bi-x-circle me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="empty-state">
+            <i class="bi bi-person-badge fs-1 text-muted d-block mb-2"></i>
+            <span class="text-muted">لا يوجد أعضاء مضافون بعد.</span>
+        </div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var m in Model)
+            {
+                int totalSessions = m.SessionAttendances?.Count ?? 0;
+                int verdicts = m.SessionAttendances?.Count(s => s.SessionType == SessionType.حكم) ?? 0;
+                <div class="col-lg-4 col-md-6">
+                    <div class="member-card">
+                        <div class="member-avatar">@m.MemberName.Substring(0, 1)</div>
+                        <div class="member-info">
+                            <div class="member-name">@m.MemberName</div>
+                            @if (!string.IsNullOrEmpty(m.Specialization))
+                            {
+                                <div class="member-spec">@m.Specialization</div>
+                            }
+                            @if (!string.IsNullOrEmpty(m.PhoneNumber))
+                            {
+                                <div class="member-phone"><i class="bi bi-telephone me-1"></i>@m.PhoneNumber</div>
+                            }
+                        </div>
+
+                        <!-- الدوائر -->
+                        @if (m.CourtDivisions.Any())
+                        {
+                            <div class="member-divisions mt-2">
+                                <small class="text-muted d-block mb-1">الدوائر:</small>
+                                @foreach (var d in m.CourtDivisions)
+                                {
+                                    <span class="division-badge">@d.DivisionName</span>
+                                }
+                            </div>
+                        }
+
+                        <!-- الإحصائيات -->
+                        <div class="member-stats mt-3">
+                            <div class="stat-item">
+                                <span class="stat-label">جلسات</span>
+                                <span class="stat-val">@totalSessions</span>
+                            </div>
+                            <div class="stat-item stat-green">
+                                <span class="stat-label">لصالح</span>
+                                <span class="stat-val">@m.CasesWon</span>
+                            </div>
+                            <div class="stat-item stat-red">
+                                <span class="stat-label">ضد</span>
+                                <span class="stat-val">@m.CasesLost</span>
+                            </div>
+                            <div class="stat-item stat-gold">
+                                <span class="stat-label">أحكام</span>
+                                <span class="stat-val">@verdicts</span>
+                            </div>
+                        </div>
+
+                        <div class="member-actions mt-3 d-flex gap-2">
+                            <a asp-action="Sessions" asp-route-memberId="@m.Id"
+                               class="btn-p btn-xs flex-fill text-center">
+                                <i class="bi bi-calendar2-check me-1"></i>اليومية
+                            </a>
+                            <button class="btn-action btn-edit"
+                                    data-id="@m.Id"
+                                    data-name="@m.MemberName"
+                                    data-phone="@m.PhoneNumber"
+                                    data-spec="@m.Specialization"
+                                    data-won="@m.CasesWon"
+                                    data-lost="@m.CasesLost"
+                                    data-divisions="@string.Join("\n", m.CourtDivisions.Select(d => d.DivisionName))"
+                                    onclick="openEdit(this)" title="تعديل">
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+                            <button class="btn-action btn-del"
+                                    data-id="@m.Id" data-name="@m.MemberName"
+                                    onclick="openDelete(this)" title="حذف">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<!-- Add Modal -->
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-person-plus me-2"></i>إضافة عضو قانوني</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label-custom">الاسم الكامل <span class="text-danger">*</span></label>
+                            <input type="text" name="memberName" class="form-control-custom" required autofocus />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-custom">رقم الهاتف</label>
+                            <input type="tel" name="phoneNumber" class="form-control-custom" />
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label-custom">التخصص</label>
+                            <input type="text" name="specialization" class="form-control-custom" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-custom">أحكام لصالح الشركة</label>
+                            <input type="number" name="casesWon" class="form-control-custom" value="0" min="0" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-custom">أحكام ضد الشركة</label>
+                            <input type="number" name="casesLost" class="form-control-custom" value="0" min="0" />
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label-custom">الدوائر القضائية <small class="text-muted">(كل دائرة في سطر)</small></label>
+                            <textarea name="divisionNames" class="form-control-custom" rows="3"
+                                      placeholder="مثال:&#10;المحكمة الابتدائية&#10;محكمة الاستئناف"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>تعديل العضو</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="editId" />
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label-custom">الاسم الكامل <span class="text-danger">*</span></label>
+                            <input type="text" name="memberName" id="editName" class="form-control-custom" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-custom">رقم الهاتف</label>
+                            <input type="tel" name="phoneNumber" id="editPhone" class="form-control-custom" />
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label-custom">التخصص</label>
+                            <input type="text" name="specialization" id="editSpec" class="form-control-custom" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-custom">أحكام لصالح الشركة</label>
+                            <input type="number" name="casesWon" id="editWon" class="form-control-custom" min="0" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-custom">أحكام ضد الشركة</label>
+                            <input type="number" name="casesLost" id="editLost" class="form-control-custom" min="0" />
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label-custom">الدوائر القضائية <small class="text-muted">(كل دائرة في سطر)</small></label>
+                            <textarea name="divisionNames" id="editDivisions" class="form-control-custom" rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ التعديل</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger"><i class="bi bi-trash3 me-2"></i>تأكيد الحذف</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Delete" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="deleteId" />
+                <div class="modal-body">
+                    <p>هل أنت متأكد من حذف العضو: <strong id="deleteName" class="text-danger"></strong>؟</p>
+                    <small class="text-muted">ستُحذف جميع جلسات هذا العضو أيضاً.</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-delete"><i class="bi bi-trash3 me-1"></i>حذف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+<style>
+.member-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 20px;
+    transition: .2s;
+    box-shadow: var(--card-shadow);
+    height: 100%;
+    display: flex; flex-direction: column;
+}
+.member-card:hover { transform: translateY(-3px); box-shadow: 0 6px 24px rgba(74,101,40,.12); }
+.member-avatar {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--o300), var(--o400));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 10px;
+}
+.member-name { font-size: 16px; font-weight: 700; color: var(--body-c); }
+.member-spec { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.member-phone { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.division-badge {
+    display: inline-block; background: var(--accent-l); color: var(--accent);
+    border: 1px solid var(--o200); border-radius: 20px;
+    padding: 2px 10px; font-size: 11px; font-weight: 600; margin: 2px 2px 0 0;
+}
+.member-stats { display: flex; gap: 8px; }
+.stat-item {
+    flex: 1; background: var(--input-bg); border: 1px solid var(--input-border);
+    border-radius: 10px; padding: 8px 4px; text-align: center;
+}
+.stat-item.stat-green { background: rgba(39,174,96,.08); border-color: rgba(39,174,96,.2); }
+.stat-item.stat-red   { background: rgba(192,57,43,.08); border-color: rgba(192,57,43,.2); }
+.stat-item.stat-gold  { background: rgba(200,162,39,.08); border-color: rgba(200,162,39,.2); }
+.stat-label { display: block; font-size: 10px; color: var(--muted); }
+.stat-val   { display: block; font-size: 18px; font-weight: 700; color: var(--accent); }
+.stat-item.stat-green .stat-val { color: #1a6e38; }
+.stat-item.stat-red .stat-val   { color: #c0392b; }
+.stat-item.stat-gold .stat-val  { color: #7a6010; }
+.btn-xs { padding: 6px 10px; font-size: 12px; }
+</style>
+}
+
+@section Scripts {
+<script>
+function openEdit(btn) {
+    document.getElementById('editId').value        = btn.dataset.id;
+    document.getElementById('editName').value      = btn.dataset.name;
+    document.getElementById('editPhone').value     = btn.dataset.phone || '';
+    document.getElementById('editSpec').value      = btn.dataset.spec  || '';
+    document.getElementById('editWon').value       = btn.dataset.won   || 0;
+    document.getElementById('editLost').value      = btn.dataset.lost  || 0;
+    document.getElementById('editDivisions').value = btn.dataset.divisions || '';
+    new bootstrap.Modal(document.getElementById('editModal')).show();
+}
+function openDelete(btn) {
+    document.getElementById('deleteId').value         = btn.dataset.id;
+    document.getElementById('deleteName').textContent = btn.dataset.name;
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+</script>
+}

@@ -1,0 +1,167 @@
+@model List<LegalDepatment.Models.Entities.DocumentRecord>
+@using LegalDepatment.ViewModels
+@{
+    ViewData["Title"] = "سجل الوثائق القانونية";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+<div class="container-fluid content-area">
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-file-earmark-text me-2"></i>سجل الوثائق القانونية</h4>
+            <small class="text-muted">الإجمالي: <strong>@ViewBag.Total</strong></small>
+        </div>
+        <button class="btn-p" data-bs-toggle="modal" data-bs-target="#addModal"><i class="bi bi-plus-lg"></i> إضافة</button>
+    </div>
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-3">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-3">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    <form method="get" class="filter-bar mb-3">
+        <input type="text" name="search" value="@ViewBag.Search"
+               class="form-control-custom" style="max-width:280px"
+               placeholder="بحث بالرقم أو العنوان أو الجهة..." />
+
+        <select name="type" class="form-control-custom" style="max-width:180px">
+            <option value="">كل الأنواع</option>
+            @foreach (var t in (List<string>)ViewBag.Types)
+            {
+                <option value="@t" selected="@((ViewBag.Type as string) == t)">@t</option>
+            }
+        </select>
+
+        <button type="submit" class="btn-p"><i class="bi bi-search"></i> بحث</button>
+        <a asp-action="Index" class="btn-cancel">مسح</a>
+    </form>
+    <style>.filter-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}</style>
+    <div class="card-box">
+        <table class="legal-tbl">
+            <thead><tr>
+                <th style="width:40px">#</th>
+                <th>رقم الوثيقة</th>
+                <th>التاريخ</th>
+                <th>العنوان</th>
+                <th>النوع</th>
+                <th>جهة الإصدار</th>
+                <th class="text-center" style="width:140px">إجراءات</th>
+            </tr></thead>
+            <tbody>
+                @{ int i=0; }
+                @foreach (var item in Model)
+                {
+                    i++;
+                    <tr>
+                        <td class="td-num">@i</td>
+                        <td class="fw-semibold text-primary">@item.DocumentNumber</td>
+                        <td>@item.DocumentDate.ToString("dd-MM-yyyy")</td>
+                        <td>@item.Title</td>
+                        <td class="text-muted small">@(item.DocumentType ?? "—")</td>
+                        <td class="text-muted small">@(item.IssuingAuthority ?? "—")</td>
+                        <td class="text-center">
+                            <button class="btn-action btn-edit"
+                                data-id="@item.Id" data-num="@item.DocumentNumber"
+                                data-date="@item.DocumentDate.ToString("yyyy-MM-dd")"
+                                data-title="@item.Title" data-type="@item.DocumentType"
+                                data-issuer="@item.IssuingAuthority" data-notes="@item.Notes"
+                                onclick="openEdit(this)" title="تعديل"><i class="bi bi-pencil-square"></i></button>
+                            <button class="btn-action btn-del" data-id="@item.Id" data-name="@item.DocumentNumber" onclick="openDelete(this)" title="حذف"><i class="bi bi-trash3"></i></button>
+                            <button class="btn-action btn-att" onclick="toggleAtt('@item.Id')" title="المرفقات"><i class="bi bi-paperclip"></i></button>
+                        </td>
+                    </tr>
+                    <tr class="att-row d-none" id="att-row-@item.Id">
+                        <td colspan="7" class="p-3">
+                            <partial name="Partial/_Attachments" model='new AttachmentVM { EntityType="DocumentRecord", EntityId=item.Id }' />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (!Model.Any()) { <div class="empty-state"><i class="bi bi-file-earmark-text fs-1 text-muted d-block mb-2"></i><span class="text-muted">لا توجد وثائق.</span></div> }
+    </div>
+</div>
+
+<!-- Add -->
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content modal-custom">
+            <div class="modal-header"><h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>إضافة وثيقة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body row g-3">
+                    <div class="col-md-6"><label class="form-label fw-semibold">رقم الوثيقة <span class="text-danger">*</span></label><input type="text" name="documentNumber" class="form-control-custom" required /></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">التاريخ <span class="text-danger">*</span></label><input type="date" name="documentDate" class="form-control-custom" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
+                    <div class="col-12"><label class="form-label fw-semibold">العنوان <span class="text-danger">*</span></label><input type="text" name="title" class="form-control-custom" required /></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">نوع الوثيقة</label><input type="text" name="documentType" class="form-control-custom" placeholder="عقد / قرار / مراسلة..." /></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">جهة الإصدار</label><input type="text" name="issuingAuthority" class="form-control-custom" /></div>
+                    <div class="col-12"><label class="form-label fw-semibold">ملاحظات</label><textarea name="notes" class="form-control-custom" rows="2"></textarea></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button><button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content modal-custom">
+            <div class="modal-header"><h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>تعديل الوثيقة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <form asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="editId" />
+                <div class="modal-body row g-3">
+                    <div class="col-md-6"><label class="form-label fw-semibold">رقم الوثيقة</label><input type="text" name="documentNumber" id="editNum" class="form-control-custom" required /></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">التاريخ</label><input type="date" name="documentDate" id="editDate" class="form-control-custom" required /></div>
+                    <div class="col-12"><label class="form-label fw-semibold">العنوان</label><input type="text" name="title" id="editTitle" class="form-control-custom" required /></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">نوع الوثيقة</label><input type="text" name="documentType" id="editType" class="form-control-custom" /></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">جهة الإصدار</label><input type="text" name="issuingAuthority" id="editIssuer" class="form-control-custom" /></div>
+                    <div class="col-12"><label class="form-label fw-semibold">ملاحظات</label><textarea name="notes" id="editNotes" class="form-control-custom" rows="2"></textarea></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button><button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ التعديل</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header"><h5 class="modal-title text-danger"><i class="bi bi-trash3 me-2"></i>تأكيد الحذف</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <form asp-action="Delete" method="post">@Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="deleteId" />
+                <div class="modal-body"><p>حذف الوثيقة رقم: <strong id="deleteName" class="text-danger"></strong>؟</p></div>
+                <div class="modal-footer"><button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button><button type="submit" class="btn-delete"><i class="bi bi-trash3 me-1"></i>حذف</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+function openEdit(b) {
+    document.getElementById("editId").value     = b.dataset.id;
+    document.getElementById("editNum").value    = b.dataset.num;
+    document.getElementById("editDate").value   = b.dataset.date;
+    document.getElementById("editTitle").value  = b.dataset.title;
+    document.getElementById("editType").value   = b.dataset.type   || "";
+    document.getElementById("editIssuer").value = b.dataset.issuer || "";
+    document.getElementById("editNotes").value  = b.dataset.notes  || "";
+    new bootstrap.Modal(document.getElementById("editModal")).show();
+}
+function openDelete(b) {
+    document.getElementById("deleteId").value         = b.dataset.id;
+    document.getElementById("deleteName").textContent = b.dataset.name;
+    new bootstrap.Modal(document.getElementById("deleteModal")).show();
+}
+function toggleAtt(id) { document.getElementById("att-row-"+id).classList.toggle("d-none"); }
+</script>
+}

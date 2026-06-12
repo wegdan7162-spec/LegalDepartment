@@ -1,0 +1,313 @@
+@model LegalDepatment.ViewModels.Identity.EditUserVM
+@using LegalDepatment.Models.Entities
+@inject LegalDepatment.Models.Interfaces.IUnitOfWork<LegalDepatment.Models.Entities.UserProfile> _userProfile
+
+@{
+    ViewData["Title"] = "تعديل المستخدم";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<div class="container-fluid content-area">
+
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-person-gear me-2"></i>تعديل المستخدم</h4>
+            <small class="text-muted">@Model.Email</small>
+        </div>
+        <a asp-action="Index" class="btn-secondary-action">
+            <i class="bi bi-arrow-right me-1"></i> العودة للقائمة
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+            <i class="bi bi-check-circle me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+            <i class="bi bi-x-circle me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+
+        <!-- بيانات المستخدم الأساسية -->
+        <div class="col-lg-8 d-flex flex-column gap-4">
+            <div class="ucard">
+                <div class="ucard-head"><i class="bi bi-person-vcard"></i>البيانات الأساسية</div>
+                <div class="ucard-body">
+                    <form asp-action="EditUser" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger small mb-3"></div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="FullName" class="form-label-custom">الاسم الكامل <span class="text-danger">*</span></label>
+                                <input asp-for="FullName" class="form-control-custom" />
+                                <span asp-validation-for="FullName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Email" class="form-label-custom">البريد الإلكتروني <span class="text-danger">*</span></label>
+                                <input asp-for="Email" type="email" class="form-control-custom" dir="ltr" style="text-align:left" />
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="PhoneNumber" class="form-label-custom">رقم الهاتف</label>
+                                <input asp-for="PhoneNumber" type="tel" class="form-control-custom" dir="ltr" style="text-align:left" />
+                                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="JobTitle" class="form-label-custom">الوظيفة</label>
+                                <select asp-for="JobTitle" class="form-control-custom">
+                                    <option value="">-- بدون وظيفة --</option>
+                                    @foreach (var kv in JobTitleHelper.All)
+                                    {
+                                        <option value="@kv.Key">@kv.Value</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="ucard-foot">
+                            <button type="submit" class="btn-p"><i class="bi bi-check-lg me-1"></i>حفظ التعديلات</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- الأدوار -->
+            <div class="ucard">
+                <div class="ucard-head"><i class="bi bi-shield-check"></i>الأدوار المُسندة</div>
+                <div class="ucard-body">
+                    @if (Model.Roles.Any())
+                    {
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach (var role in Model.Roles)
+                            {
+                                <span class="badge-role-lg"><i class="bi bi-person-badge me-1"></i>@role</span>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted small mb-0">لا توجد أدوار مُسندة.</p>
+                    }
+                    <div class="ucard-foot">
+                        <a asp-controller="Users" asp-action="ManageUserRoles" asp-route-userId="@Model.Id"
+                           class="btn-secondary-action">
+                            <i class="bi bi-pencil me-1"></i>إدارة الأدوار
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- الجانب الأيسر: معلومات الحساب -->
+        <div class="col-lg-4 d-flex flex-column gap-4">
+
+            <!-- حالة الحساب -->
+            <div class="ucard">
+                <div class="ucard-head"><i class="bi bi-info-circle"></i>حالة الحساب</div>
+                <div class="ucard-body">
+                    <div class="info-row">
+                        <span class="info-label"><i class="bi bi-envelope-check me-1"></i>البريد مفعّل</span>
+                        <span class="@(Model.EmailConfirmed ? "status-badge status-ok" : "status-badge status-warn")">
+                            @(Model.EmailConfirmed ? "مفعّل" : "غير مفعّل")
+                        </span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label"><i class="bi bi-person-check me-1"></i>حالة الحساب</span>
+                        @{
+                            bool isLocked = Model.LockoutEnd.HasValue && Model.LockoutEnd.Value > DateTimeOffset.UtcNow;
+                        }
+                        <span class="@(isLocked ? "status-badge status-danger" : "status-badge status-ok")">
+                            @(isLocked ? "موقوف" : "نشط")
+                        </span>
+                    </div>
+                    @if (Model.LastAccessTime.HasValue)
+                    {
+                        <div class="info-row">
+                            <span class="info-label"><i class="bi bi-clock-history me-1"></i>آخر دخول</span>
+                            <span class="info-value">@Model.LastAccessTimeLocalTime?.ToString("dd/MM/yyyy HH:mm")</span>
+                        </div>
+                    }
+                    <div class="info-row">
+                        <span class="info-label"><i class="bi bi-calendar3 me-1"></i>تاريخ الإنشاء</span>
+                        <span class="info-value">@Model.CreatedDateLocalTime.ToString("dd/MM/yyyy")</span>
+                    </div>
+
+                    <!-- تفعيل/إيقاف -->
+                    <div class="ucard-foot d-grid gap-2">
+                        <form asp-action="UserEmailConfirmed" method="post" class="d-grid gap-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            @if (!Model.EmailConfirmed)
+                            {
+                                <button type="submit" name="emailConfirmed" value="Email Confirmed"
+                                        class="btn-p btn-sm-custom w-100">
+                                    <i class="bi bi-check2-circle me-1"></i>تفعيل
+                                </button>
+                            }
+                            <button type="submit" name="emailConfirmed" value="Send confirmation link"
+                                    class="btn-secondary-action btn-sm-custom w-100">
+                                <i class="bi bi-envelope me-1"></i>إرسال رابط التفعيل
+                            </button>
+                        </form>
+                        <form asp-action="LockoutUser" method="post" class="d-grid">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <button type="submit"
+                                    class="@(isLocked ? "btn-p btn-sm-custom" : "btn-danger-action btn-sm-custom") w-100">
+                                <i class="bi @(isLocked ? "bi-unlock" : "bi-lock") me-1"></i>
+                                @(isLocked ? "فك الإيقاف" : "إيقاف الحساب")
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- حذف المستخدم -->
+            <div class="ucard ucard-danger">
+                <div class="ucard-head"><i class="bi bi-exclamation-triangle"></i>منطقة الخطر</div>
+                <div class="ucard-body">
+                    <p class="small text-muted mb-3">حذف المستخدم إجراء نهائي ولا يمكن التراجع عنه.</p>
+                    <button class="btn-danger-action w-100"
+                            data-id="@Model.Id" data-name="@(Model.FullName ?? Model.Email)"
+                            onclick="openDelete(this)">
+                        <i class="bi bi-trash3 me-1"></i>حذف المستخدم
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger"><i class="bi bi-trash3 me-2"></i>تأكيد الحذف</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="DeleteUser" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="deleteId" />
+                <div class="modal-body">
+                    <p>هل أنت متأكد من حذف: <strong id="deleteName" class="text-danger"></strong>؟</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-delete"><i class="bi bi-trash3 me-1"></i>حذف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+<style>
+/* ─── الكروت الموحّدة ──────────────────────────── */
+.ucard {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.05);
+    overflow: hidden;
+    transition: box-shadow .2s;
+}
+.ucard:hover { box-shadow: 0 4px 20px rgba(0,0,0,.08); }
+
+.ucard-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 22px;
+    font-size: 13.5px; font-weight: 800; color: var(--accent);
+    background: rgba(200,162,39,.06);
+    border-bottom: 1px solid var(--card-border);
+    border-right: 3px solid var(--accent);
+}
+.ucard-head i { font-size: 16px; }
+
+.ucard-body { padding: 22px; }
+
+.ucard-foot {
+    margin-top: 18px; padding-top: 16px;
+    border-top: 1px dashed var(--card-border);
+}
+
+/* كرت منطقة الخطر */
+.ucard-danger { border-color: rgba(192,57,43,.25); }
+.ucard-danger .ucard-head {
+    color: #c0392b;
+    background: rgba(192,57,43,.06);
+    border-right-color: #c0392b;
+    border-bottom-color: rgba(192,57,43,.15);
+}
+
+/* ─── صفوف المعلومات ───────────────────────────── */
+.info-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--card-border);
+}
+.info-row:last-of-type { border-bottom: none; }
+.info-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+.info-label i { color: var(--accent); opacity: .7; }
+.info-value { font-size: 12.5px; color: var(--body-c); font-weight: 600; }
+
+/* ─── شارات الحالة والأدوار ─────────────────────── */
+.badge-role-lg {
+    background: rgba(200,162,39,.1); color: #7a6010;
+    border: 1px solid rgba(200,162,39,.3); border-radius: 20px;
+    padding: 6px 16px; font-size: 13px; font-weight: 700;
+    display: inline-flex; align-items: center;
+}
+
+/* ─── شارات الحالة ──────────────────────────────── */
+.status-badge {
+    border-radius: 20px; padding: 4px 14px;
+    font-size: 12px; font-weight: 700; display: inline-block;
+}
+.status-ok     { background: rgba(39,174,96,.12);  color: #1a6e38; border: 1px solid rgba(39,174,96,.3); }
+.status-warn   { background: rgba(230,126,34,.12); color: #8a4800; border: 1px solid rgba(230,126,34,.3); }
+.status-danger { background: rgba(192,57,43,.12);  color: #7a1a10; border: 1px solid rgba(192,57,43,.3); }
+
+/* ─── الأزرار ───────────────────────────────────── */
+.btn-secondary-action {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 6px; padding: 9px 16px; border-radius: 10px;
+    background: var(--input-bg); color: var(--body-c);
+    border: 1.5px solid var(--input-border); font-size: 13px;
+    font-weight: 700; cursor: pointer; transition: .2s; text-decoration: none;
+}
+.btn-secondary-action:hover { border-color: var(--accent); color: var(--accent); }
+
+.btn-sm-custom { padding: 8px 14px; font-size: 12.5px; }
+.btn-danger-action {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 6px; padding: 9px 16px; border-radius: 10px;
+    background: rgba(192,57,43,.08); color: #c0392b;
+    border: 1.5px solid rgba(192,57,43,.3); font-size: 13px;
+    font-weight: 700; cursor: pointer; transition: .2s; text-decoration: none;
+}
+.btn-danger-action:hover { background: #c0392b; border-color: #c0392b; color: #fff; }
+</style>
+}
+
+@section Scripts {
+<script>
+function openDelete(btn) {
+    document.getElementById('deleteId').value = btn.dataset.id;
+    document.getElementById('deleteName').textContent = btn.dataset.name;
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+</script>
+<partial name="_ValidationScriptsPartial" />
+}

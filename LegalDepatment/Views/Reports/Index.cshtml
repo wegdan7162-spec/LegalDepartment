@@ -1,0 +1,639 @@
+@{
+    ViewData["Title"] = "التقارير والإحصائيات";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+
+    string fmt(object? v) => v == null ? "0" : string.Format("{0:N3}", v);
+    string fmtN(object? v) => v == null ? "0" : string.Format("{0:N0}", v);
+
+    // بناء JSON للـ charts
+    string toJson(object? dict) {
+        if (dict == null) return "{}";
+        var d = dict as System.Collections.Generic.Dictionary<string, int>;
+        if (d == null) return "{}";
+        return System.Text.Json.JsonSerializer.Serialize(d);
+    }
+    string listToJson(object? list) {
+        if (list == null) return "[]";
+        return System.Text.Json.JsonSerializer.Serialize(list);
+    }
+}
+
+<div class="container-fluid content-area rpt-page" id="printArea">
+
+@* ══════ رأس الصفحة ══════ *@
+<div class="rpt-hero">
+    <div class="rpt-hero-text">
+        <h3><i class="bi bi-bar-chart-line-fill me-2"></i>التقارير والإحصائيات</h3>
+        <p>عرض شامل لجميع بيانات المنظومة القانونية</p>
+    </div>
+    <div class="rpt-hero-actions no-print">
+        <button onclick="window.print()" class="btn-rpt-print">
+            <i class="bi bi-printer me-1"></i> طباعة
+        </button>
+    </div>
+</div>
+
+@* ══════ فلتر التاريخ والفرع ══════ *@
+<form method="get" class="rpt-filter no-print">
+    <div class="rpt-filter-group">
+        <label>من تاريخ</label>
+        <input type="date" name="dateFrom" value="@ViewBag.DateFrom" class="form-control-custom" />
+    </div>
+    <div class="rpt-filter-group">
+        <label>إلى تاريخ</label>
+        <input type="date" name="dateTo" value="@ViewBag.DateTo" class="form-control-custom" />
+    </div>
+    <div class="rpt-filter-group">
+        <label>الفرع</label>
+        <select name="branchId" class="form-control-custom">
+            <option value="">-- كل الفروع --</option>
+            @foreach (SelectListItem item in (ViewBag.Branches as SelectList ?? new SelectList(Enumerable.Empty<object>())))
+            {
+                <option value="@item.Value" selected="@(ViewBag.BranchId == item.Value ? "selected" : null)">@item.Text</option>
+            }
+        </select>
+    </div>
+    <button type="submit" class="btn-rpt-filter">
+        <i class="bi bi-funnel me-1"></i>تطبيق
+    </button>
+    <a href="@Url.Action("Index")" class="btn-rpt-reset">
+        <i class="bi bi-arrow-clockwise me-1"></i>إعادة تعيين
+    </a>
+</form>
+
+@* ══════ KPI الرئيسية ══════ *@
+<div class="kpi-grid">
+    <div class="kpi-card kpi-green">
+        <div class="kpi-icon"><i class="bi bi-briefcase-fill"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-val" data-target="@ViewBag.GrandTotalCases">0</div>
+            <div class="kpi-label">إجمالي القضايا</div>
+        </div>
+    </div>
+    <div class="kpi-card kpi-blue">
+        <div class="kpi-icon"><i class="bi bi-cash-stack"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-val-sm">@fmt(ViewBag.GrandTotalFees)</div>
+            <div class="kpi-label">إجمالي الأتعاب (د.ل)</div>
+        </div>
+    </div>
+    <div class="kpi-card kpi-gold">
+        <div class="kpi-icon"><i class="bi bi-bank2"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-val-sm">@fmt(ViewBag.TotalTreasury)</div>
+            <div class="kpi-label">إجمالي الخزينة (د.ل)</div>
+        </div>
+    </div>
+    <div class="kpi-card kpi-purple">
+        <div class="kpi-icon"><i class="bi bi-chat-square-text-fill"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-val" data-target="@ViewBag.TotalConsultations">0</div>
+            <div class="kpi-label">الاستشارات</div>
+        </div>
+    </div>
+    <div class="kpi-card kpi-teal">
+        <div class="kpi-icon"><i class="bi bi-envelope-fill"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-val" data-target="@ViewBag.TotalMails">0</div>
+            <div class="kpi-label">المراسلات</div>
+        </div>
+    </div>
+    <div class="kpi-card kpi-red">
+        <div class="kpi-icon"><i class="bi bi-trophy-fill"></i></div>
+        <div class="kpi-body">
+            <div class="kpi-val" data-target="@ViewBag.VerdictForCompany">0</div>
+            <div class="kpi-label">أحكام لصالح الشركة</div>
+        </div>
+    </div>
+</div>
+
+@* ══════ القسم 1: الدعاوي والقضايا ══════ *@
+<div class="rpt-section">
+    <div class="rpt-section-header">
+        <i class="bi bi-scale me-2"></i>القضايا والدعاوي
+    </div>
+    <div class="rpt-section-body">
+
+        @* stat mini cards *@
+        <div class="stat-row">
+            <div class="stat-mini sm-green">
+                <span class="sm-n">@fmtN(ViewBag.TotalLawsuits)</span>
+                <span class="sm-l">الدعاوي الابتدائية</span>
+            </div>
+            <div class="stat-mini sm-blue">
+                <span class="sm-n">@fmtN(ViewBag.TotalAppeals)</span>
+                <span class="sm-l">الاستئنافية</span>
+            </div>
+            <div class="stat-mini sm-gold">
+                <span class="sm-n">@fmtN(ViewBag.TotalSupreme)</span>
+                <span class="sm-l">المحكمة العليا</span>
+            </div>
+            <div class="stat-mini sm-teal">
+                <span class="sm-n">@fmtN(ViewBag.ActiveLawsuits)</span>
+                <span class="sm-l">دعاوي نشطة</span>
+            </div>
+            <div class="stat-mini sm-purple">
+                <span class="sm-n">@fmt(ViewBag.TotalClaimAmount)</span>
+                <span class="sm-l">إجمالي المطالبات (د.ل)</span>
+            </div>
+            <div class="stat-mini sm-red">
+                <span class="sm-n">@fmt(ViewBag.TotalJudgmentAmount)</span>
+                <span class="sm-l">إجمالي الأحكام (د.ل)</span>
+            </div>
+        </div>
+
+        <div class="chart-grid-3">
+            <div class="chart-box">
+                <div class="chart-title">توزيع الدعاوي حسب الحالة</div>
+                <canvas id="chartLawsuitStatus" height="220"></canvas>
+            </div>
+            <div class="chart-box">
+                <div class="chart-title">توزيع حسب درجة التقاضي</div>
+                <canvas id="chartCourtLevel" height="220"></canvas>
+            </div>
+            <div class="chart-box">
+                <div class="chart-title">أعلى الفروع (عدد الدعاوي)</div>
+                <canvas id="chartLawsuitBranch" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ══════ القسم 2: أحكام الشركة ══════ *@
+<div class="rpt-section">
+    <div class="rpt-section-header" style="background:linear-gradient(135deg,rgba(200,162,39,.18),rgba(200,162,39,.05))">
+        <i class="bi bi-trophy me-2" style="color:#c8a227"></i>
+        <span style="color:#7a5c00">أحكام الشركة</span>
+    </div>
+    <div class="rpt-section-body">
+        <div class="stat-row">
+            <div class="stat-mini sm-green">
+                <span class="sm-n">@fmtN(ViewBag.TotalVerdicts)</span>
+                <span class="sm-l">إجمالي الأحكام</span>
+            </div>
+            <div class="stat-mini sm-teal">
+                <span class="sm-n">@fmtN(ViewBag.VerdictForCompany)</span>
+                <span class="sm-l">لصالح الشركة</span>
+            </div>
+            <div class="stat-mini sm-red">
+                <span class="sm-n">@fmtN(ViewBag.VerdictAgainstComp)</span>
+                <span class="sm-l">ضد الشركة</span>
+            </div>
+            <div class="stat-mini sm-blue">
+                <span class="sm-n">@fmtN(ViewBag.VerdictSettled)</span>
+                <span class="sm-l">تسوية</span>
+            </div>
+        </div>
+        <div class="chart-grid-2">
+            <div class="chart-box">
+                <div class="chart-title">توزيع أحكام الشركة</div>
+                <canvas id="chartVerdicts" height="240"></canvas>
+            </div>
+            <div class="chart-box">
+                <div class="chart-title">مقارنة قيم الأحكام (د.ل)</div>
+                <canvas id="chartVerdictAmounts" height="240"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ══════ القسم 3: الأتعاب المالية ══════ *@
+<div class="rpt-section">
+    <div class="rpt-section-header" style="background:linear-gradient(135deg,rgba(49,130,206,.15),rgba(49,130,206,.04))">
+        <i class="bi bi-wallet2 me-2" style="color:#2b6cb0"></i>
+        <span style="color:#1a365d">الأتعاب والمدفوعات</span>
+    </div>
+    <div class="rpt-section-body">
+        <div class="stat-row">
+            <div class="stat-mini sm-blue">
+                <span class="sm-n">@fmt(ViewBag.TotalFees)</span>
+                <span class="sm-l">إجمالي أتعاب المحامين (د.ل)</span>
+            </div>
+            <div class="stat-mini sm-green">
+                <span class="sm-n">@fmt(ViewBag.TotalPaid)</span>
+                <span class="sm-l">المسدّد</span>
+            </div>
+            <div class="stat-mini sm-red">
+                <span class="sm-n">@fmt(ViewBag.TotalRemaining)</span>
+                <span class="sm-l">المتبقي</span>
+            </div>
+            <div class="stat-mini sm-gold">
+                <span class="sm-n">@fmt(ViewBag.TotalAppealFees)</span>
+                <span class="sm-l">أتعاب الاستئناف (د.ل)</span>
+            </div>
+            <div class="stat-mini sm-purple">
+                <span class="sm-n">@fmt(ViewBag.TotalSupremeFees)</span>
+                <span class="sm-l">أتعاب العليا (د.ل)</span>
+            </div>
+        </div>
+        <div class="chart-grid-3">
+            <div class="chart-box">
+                <div class="chart-title">حالة الأتعاب (مسدد / متبقي)</div>
+                <canvas id="chartFeesPaid" height="220"></canvas>
+            </div>
+            <div class="chart-box">
+                <div class="chart-title">نتائج ملفات المحامين</div>
+                <canvas id="chartFeesVerdict" height="220"></canvas>
+            </div>
+            <div class="chart-box">
+                <div class="chart-title">حالة ملفات المحامين</div>
+                <canvas id="chartFeesStatus" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ══════ القسم 4: الخزينة ══════ *@
+<div class="rpt-section">
+    <div class="rpt-section-header" style="background:linear-gradient(135deg,rgba(56,161,105,.15),rgba(56,161,105,.04))">
+        <i class="bi bi-safe2 me-2" style="color:#276749"></i>
+        <span style="color:#1c4532">الخزينة والصكوك</span>
+    </div>
+    <div class="rpt-section-body">
+        <div class="stat-row">
+            <div class="stat-mini sm-green">
+                <span class="sm-n">@fmt(ViewBag.TotalTreasury)</span>
+                <span class="sm-l">إجمالي قيمة الصكوك (د.ل)</span>
+            </div>
+            <div class="stat-mini sm-blue">
+                <span class="sm-n">@fmtN(ViewBag.TotalChecks)</span>
+                <span class="sm-l">عدد الصكوك</span>
+            </div>
+        </div>
+        <div class="chart-grid-1">
+            <div class="chart-box">
+                <div class="chart-title">الصكوك الشهرية لعام @DateTime.Today.Year (د.ل)</div>
+                <canvas id="chartTreasury" height="130"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ══════ القسم 5: الاستشارات والمراسلات ══════ *@
+<div class="rpt-section">
+    <div class="rpt-section-header" style="background:linear-gradient(135deg,rgba(159,122,234,.15),rgba(159,122,234,.04))">
+        <i class="bi bi-chat-dots me-2" style="color:#6b46c1"></i>
+        <span style="color:#44337a">الاستشارات والمراسلات</span>
+    </div>
+    <div class="rpt-section-body">
+        <div class="stat-row">
+            <div class="stat-mini sm-purple">
+                <span class="sm-n">@fmtN(ViewBag.TotalConsultations)</span>
+                <span class="sm-l">إجمالي الاستشارات</span>
+            </div>
+            <div class="stat-mini sm-gold">
+                <span class="sm-n">@fmtN(ViewBag.PendingConsultations)</span>
+                <span class="sm-l">قيد الدراسة</span>
+            </div>
+            <div class="stat-mini sm-green">
+                <span class="sm-n">@fmtN(ViewBag.DoneConsultations)</span>
+                <span class="sm-l">منجزة</span>
+            </div>
+            <div class="stat-mini sm-teal">
+                <span class="sm-n">@fmtN(ViewBag.TotalMails)</span>
+                <span class="sm-l">إجمالي المراسلات</span>
+            </div>
+            <div class="stat-mini sm-blue">
+                <span class="sm-n">@fmtN(ViewBag.OutgoingMails)</span>
+                <span class="sm-l">صادر</span>
+            </div>
+            <div class="stat-mini sm-red">
+                <span class="sm-n">@fmtN(ViewBag.IncomingMails)</span>
+                <span class="sm-l">وارد</span>
+            </div>
+        </div>
+        <div class="chart-grid-2">
+            <div class="chart-box">
+                <div class="chart-title">حالة الاستشارات</div>
+                <canvas id="chartConsultations" height="240"></canvas>
+            </div>
+            <div class="chart-box">
+                <div class="chart-title">المراسلات الشهرية (صادر / وارد)</div>
+                <canvas id="chartMails" height="240"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>@* end printArea *@
+
+@section Styles {
+<style>
+/* ══ Base ══════════════════════════════════════════════ */
+.rpt-page { font-family: 'Cairo', sans-serif; }
+.rpt-hero {
+    display:flex; align-items:center; justify-content:space-between;
+    background:linear-gradient(135deg, var(--o900) 0%, var(--o800) 60%, var(--o400) 100%);
+    border-radius:16px; padding:28px 32px; margin-bottom:22px; color:#fff;
+    position:relative; overflow:hidden;
+}
+.rpt-hero::before {
+    content:''; position:absolute; inset:0;
+    background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/svg%3E");
+}
+.rpt-hero-text h3 { font-size:22px; font-weight:800; margin:0 0 4px; }
+.rpt-hero-text p  { font-size:13px; color:rgba(255,255,255,.7); margin:0; }
+.btn-rpt-print {
+    background:rgba(255,255,255,.15); color:#fff; border:1.5px solid rgba(255,255,255,.4);
+    border-radius:10px; padding:8px 18px; font-size:13px; font-weight:600;
+    cursor:pointer; transition:.2s; font-family:inherit;
+}
+.btn-rpt-print:hover { background:rgba(255,255,255,.25); }
+
+/* ══ Filter ═══════════════════════════════════════════ */
+.rpt-filter {
+    display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;
+    background:var(--card-bg); border:1px solid var(--card-border);
+    border-radius:14px; padding:16px 20px; margin-bottom:22px;
+}
+.rpt-filter-group { display:flex; flex-direction:column; gap:4px; }
+.rpt-filter-group label { font-size:12px; font-weight:600; color:var(--accent-h); }
+.btn-rpt-filter {
+    background:var(--accent); color:#fff; border:none; border-radius:10px;
+    padding:9px 20px; font-size:13px; font-weight:700; cursor:pointer;
+    font-family:inherit; transition:.2s; align-self:flex-end;
+}
+.btn-rpt-filter:hover { opacity:.88; }
+.btn-rpt-reset {
+    color:var(--muted); border:1.5px solid var(--card-border); background:none;
+    border-radius:10px; padding:9px 16px; font-size:13px; font-weight:600;
+    text-decoration:none; align-self:flex-end; display:inline-flex; align-items:center;
+    transition:.2s;
+}
+.btn-rpt-reset:hover { color:var(--accent); border-color:var(--accent); }
+
+/* ══ KPI Grid ═════════════════════════════════════════ */
+.kpi-grid {
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr));
+    gap:14px; margin-bottom:24px;
+}
+.kpi-card {
+    border-radius:16px; padding:20px 18px;
+    display:flex; gap:14px; align-items:center;
+    box-shadow:0 4px 20px rgba(0,0,0,.07);
+    animation: fadeUp .5s ease both;
+}
+.kpi-icon {
+    width:52px; height:52px; border-radius:14px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:24px; flex-shrink:0;
+}
+.kpi-body { min-width:0; }
+.kpi-val  { font-size:28px; font-weight:800; line-height:1; }
+.kpi-val-sm { font-size:18px; font-weight:800; line-height:1; word-break:break-all; }
+.kpi-label { font-size:12px; font-weight:600; margin-top:4px; opacity:.75; }
+
+.kpi-green  { background:linear-gradient(135deg,#e6f9ec,#d0f0da); }
+.kpi-green  .kpi-icon { background:#38a169; color:#fff; }
+.kpi-green  .kpi-val, .kpi-green .kpi-val-sm  { color:#1c4532; }
+
+.kpi-blue   { background:linear-gradient(135deg,#ebf4ff,#d6eaff); }
+.kpi-blue   .kpi-icon { background:#3182ce; color:#fff; }
+.kpi-blue   .kpi-val, .kpi-blue .kpi-val-sm   { color:#1a365d; }
+
+.kpi-gold   { background:linear-gradient(135deg,#fffff0,#fefcbf); }
+.kpi-gold   .kpi-icon { background:#d69e2e; color:#fff; }
+.kpi-gold   .kpi-val, .kpi-gold .kpi-val-sm   { color:#744210; }
+
+.kpi-purple { background:linear-gradient(135deg,#faf5ff,#e9d8fd); }
+.kpi-purple .kpi-icon { background:#805ad5; color:#fff; }
+.kpi-purple .kpi-val, .kpi-purple .kpi-val-sm { color:#44337a; }
+
+.kpi-teal   { background:linear-gradient(135deg,#e6fffa,#c6f6f0); }
+.kpi-teal   .kpi-icon { background:#2c7a7b; color:#fff; }
+.kpi-teal   .kpi-val, .kpi-teal .kpi-val-sm   { color:#1d4044; }
+
+.kpi-red    { background:linear-gradient(135deg,#fff5f5,#fed7d7); }
+.kpi-red    .kpi-icon { background:#e53e3e; color:#fff; }
+.kpi-red    .kpi-val, .kpi-red .kpi-val-sm    { color:#742a2a; }
+
+/* ══ Sections ═════════════════════════════════════════ */
+.rpt-section { margin-bottom:24px; border-radius:16px; overflow:hidden; border:1px solid var(--card-border); }
+.rpt-section-header {
+    padding:14px 20px; font-weight:800; font-size:15px;
+    background:linear-gradient(135deg,rgba(107,140,58,.15),rgba(107,140,58,.04));
+    color:var(--accent-h);
+    display:flex; align-items:center; gap:8px;
+}
+.rpt-section-body { padding:18px 20px; background:var(--card-bg); }
+
+/* ══ Stat Mini ════════════════════════════════════════ */
+.stat-row { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:18px; }
+.stat-mini {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    border-radius:12px; padding:14px 20px; min-width:130px; flex:1;
+    box-shadow:0 2px 10px rgba(0,0,0,.05);
+}
+.sm-n { font-size:20px; font-weight:800; line-height:1; }
+.sm-l { font-size:11px; font-weight:600; margin-top:5px; opacity:.7; text-align:center; }
+
+.sm-green  { background:linear-gradient(135deg,#e6f9ec,#d0f0da); }
+.sm-green  .sm-n { color:#1c4532; }
+.sm-blue   { background:linear-gradient(135deg,#ebf4ff,#d6eaff); }
+.sm-blue   .sm-n { color:#1a365d; }
+.sm-gold   { background:linear-gradient(135deg,#fffff0,#fefcbf); }
+.sm-gold   .sm-n { color:#744210; }
+.sm-purple { background:linear-gradient(135deg,#faf5ff,#e9d8fd); }
+.sm-purple .sm-n { color:#44337a; }
+.sm-teal   { background:linear-gradient(135deg,#e6fffa,#c6f6f0); }
+.sm-teal   .sm-n { color:#1d4044; }
+.sm-red    { background:linear-gradient(135deg,#fff5f5,#fed7d7); }
+.sm-red    .sm-n { color:#742a2a; }
+
+/* ══ Chart Grids ══════════════════════════════════════ */
+.chart-grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+.chart-grid-2 { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; }
+.chart-grid-1 { display:grid; grid-template-columns:1fr; gap:14px; }
+.chart-box {
+    background:var(--input-bg); border:1px solid var(--card-border);
+    border-radius:14px; padding:16px; display:flex; flex-direction:column;
+}
+.chart-title {
+    font-size:13px; font-weight:700; color:var(--accent-h);
+    margin-bottom:12px; border-bottom:1px solid var(--card-border); padding-bottom:8px;
+}
+
+@@keyframes fadeUp {
+    from { opacity:0; transform:translateY(20px); }
+    to   { opacity:1; transform:translateY(0); }
+}
+
+@@media (max-width:900px) {
+    .chart-grid-3 { grid-template-columns:1fr; }
+    .chart-grid-2 { grid-template-columns:1fr; }
+    .kpi-grid     { grid-template-columns:repeat(2,1fr); }
+}
+@@media (max-width:600px) {
+    .kpi-grid { grid-template-columns:1fr 1fr; }
+}
+
+/* ══ Print ════════════════════════════════════════════ */
+@@media print {
+    .no-print { display:none !important; }
+    body { background:#fff !important; }
+    .rpt-section, .kpi-card, .stat-mini { box-shadow:none !important; }
+    .chart-box { border:1px solid #ccc !important; }
+}
+</style>
+}
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// ══ البيانات من الـ Controller ══════════════════════
+const lawsuitsByStatus  = @Html.Raw(toJson(ViewBag.LawsuitsByStatus));
+const lawsuitsByLevel   = @Html.Raw(toJson(ViewBag.LawsuitsByLevel));
+const lawsuitsByBranch  = @Html.Raw(toJson(ViewBag.LawsuitsByBranch));
+const verdictForComp    = @ViewBag.VerdictForCompany;
+const verdictAgainst    = @ViewBag.VerdictAgainstComp;
+const verdictSettled    = @ViewBag.VerdictSettled;
+const verdictForAmt     = @ViewBag.VerdictForAmount;
+const verdictAgainstAmt = @ViewBag.VerdictAgainstAmt;
+const totalFees         = @ViewBag.TotalFees;
+const totalPaid         = @ViewBag.TotalPaid;
+const totalRemaining    = @ViewBag.TotalRemaining;
+const feeWin            = @ViewBag.FeeWinCount;
+const feeLose           = @ViewBag.FeeLoseCount;
+const feeSettle         = @ViewBag.FeeSettleCount;
+const feeActive         = @ViewBag.FeeActiveCount;
+const feeAdjourn        = @ViewBag.FeeAdjournCount;
+const feeJudged         = @ViewBag.FeeJudgedCount;
+const feeClosed         = @ViewBag.FeeClosedCount;
+const treasuryMonths    = @Html.Raw(listToJson(ViewBag.TreasuryMonths));
+const treasuryAmounts   = @Html.Raw(listToJson(ViewBag.TreasuryAmounts));
+const pendingConsult    = @ViewBag.PendingConsultations;
+const doneConsult       = @ViewBag.DoneConsultations;
+const rejectedConsult   = @ViewBag.RejectedConsultations;
+const mailOut           = @Html.Raw(listToJson(ViewBag.MailMonthsOut));
+const mailIn            = @Html.Raw(listToJson(ViewBag.MailMonthsIn));
+
+// ══ Chart.js Defaults ══════════════════════════════
+Chart.defaults.font.family = "'Cairo', sans-serif";
+Chart.defaults.plugins.legend.rtl = true;
+Chart.defaults.plugins.legend.labels.font = { family: "'Cairo', sans-serif", size: 12 };
+
+const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو',
+                 'يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const PAL = ['#4a6528','#3182ce','#d69e2e','#805ad5','#2c7a7b','#e53e3e','#38a169','#dd6b20'];
+
+function mkDoughnut(id, labels, data, colors) {
+    const ctx = document.getElementById(id);
+    if (!ctx) return;
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels,
+            datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: '#fff', hoverOffset: 6 }]
+        },
+        options: {
+            cutout: '60%',
+            plugins: {
+                legend: { position: 'bottom' },
+                tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed.toLocaleString('ar')}` } }
+            }
+        }
+    });
+}
+function mkBar(id, labels, datasets, opts = {}) {
+    const ctx = document.getElementById(id);
+    if (!ctx) return;
+    new Chart(ctx, {
+        type: 'bar',
+        data: { labels, datasets },
+        options: {
+            responsive: true,
+            indexAxis: opts.horizontal ? 'y' : 'x',
+            plugins: {
+                legend: { display: datasets.length > 1, position: 'bottom' },
+                tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label || ''}: ${ctx.parsed[opts.horizontal ? 'x' : 'y'].toLocaleString('ar')}` } }
+            },
+            scales: {
+                x: { grid: { color: 'rgba(0,0,0,.05)' }, ticks: { font: { family: "'Cairo'" } } },
+                y: { grid: { color: 'rgba(0,0,0,.05)' }, ticks: { font: { family: "'Cairo'" } } }
+            }
+        }
+    });
+}
+
+// ══ 1. حالة الدعاوي ══════════════════════════════
+const stLabels = Object.keys(lawsuitsByStatus);
+const stData   = Object.values(lawsuitsByStatus);
+mkDoughnut('chartLawsuitStatus', stLabels, stData, PAL);
+
+// ══ 2. درجة التقاضي ══════════════════════════════
+const lvLabels = Object.keys(lawsuitsByLevel);
+const lvData   = Object.values(lawsuitsByLevel);
+mkDoughnut('chartCourtLevel', lvLabels, lvData, ['#4a6528','#3182ce','#d69e2e','#805ad5']);
+
+// ══ 3. الدعاوي حسب الفرع ═════════════════════════
+const brLabels = Object.keys(lawsuitsByBranch);
+const brData   = Object.values(lawsuitsByBranch);
+mkBar('chartLawsuitBranch', brLabels,
+    [{ label: 'الدعاوي', data: brData, backgroundColor: '#4a652888', borderColor: '#4a6528', borderWidth: 2, borderRadius: 6 }],
+    { horizontal: true });
+
+// ══ 4. أحكام الشركة ══════════════════════════════
+mkDoughnut('chartVerdicts',
+    ['لصالح الشركة','ضد الشركة','تسوية'],
+    [verdictForComp, verdictAgainst, verdictSettled],
+    ['#38a169','#e53e3e','#d69e2e']);
+
+mkBar('chartVerdictAmounts', ['لصالح الشركة','ضد الشركة'],
+    [{ label: 'قيمة الأحكام (د.ل)',
+       data: [verdictForAmt, verdictAgainstAmt],
+       backgroundColor: ['#38a16988','#e53e3e88'],
+       borderColor:     ['#38a169','#e53e3e'],
+       borderWidth: 2, borderRadius: 8 }]);
+
+// ══ 5. الأتعاب ════════════════════════════════════
+mkDoughnut('chartFeesPaid',
+    ['مسدّد','متبقي'],
+    [totalPaid, totalRemaining],
+    ['#38a169','#fed7d7']);
+
+mkDoughnut('chartFeesVerdict',
+    ['لصالح الشركة','ضد الشركة','تسوية'],
+    [feeWin, feeLose, feeSettle],
+    ['#38a169','#e53e3e','#d69e2e']);
+
+mkDoughnut('chartFeesStatus',
+    ['تحت التداول','مواجل','محكوم','مغلق'],
+    [feeActive, feeAdjourn, feeJudged, feeClosed],
+    ['#3182ce','#d69e2e','#38a169','#718096']);
+
+// ══ 6. الخزينة الشهرية ════════════════════════════
+mkBar('chartTreasury', treasuryMonths,
+    [{ label: 'قيمة الصكوك (د.ل)',
+       data: treasuryAmounts,
+       backgroundColor: 'rgba(74,101,40,.18)',
+       borderColor: '#4a6528',
+       borderWidth: 2, borderRadius: 6,
+       fill: true }]);
+
+// ══ 7. الاستشارات ══════════════════════════════════
+mkDoughnut('chartConsultations',
+    ['قيد الدراسة','منجزة','مرفوضة'],
+    [pendingConsult, doneConsult, rejectedConsult],
+    ['#d69e2e','#38a169','#e53e3e']);
+
+// ══ 8. المراسلات ════════════════════════════════════
+mkBar('chartMails', MONTHS,
+    [
+        { label: 'صادر', data: mailOut, backgroundColor: 'rgba(74,101,40,.7)',  borderRadius: 4 },
+        { label: 'وارد',  data: mailIn,  backgroundColor: 'rgba(49,130,206,.7)', borderRadius: 4 }
+    ]);
+
+// ══ KPI عداد متحرك ══════════════════════════════════
+document.querySelectorAll('[data-target]').forEach(el => {
+    const target = parseInt(el.dataset.target) || 0;
+    if (target === 0) { el.textContent = '0'; return; }
+    let count = 0;
+    const step = Math.max(1, Math.floor(target / 40));
+    const timer = setInterval(() => {
+        count = Math.min(count + step, target);
+        el.textContent = count.toLocaleString('ar');
+        if (count >= target) clearInterval(timer);
+    }, 30);
+});
+</script>
+}

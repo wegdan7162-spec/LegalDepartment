@@ -1,0 +1,126 @@
+@* ملف CSS مشترك لصفحات إذن المحكمة — يُدرج بـ @Html.Partial("_CPStyles") *@
+<style>
+    /* ─── Badge الحالة ─── */
+    .badge-cp { border-radius:20px; padding:5px 14px; font-size:.73rem; font-weight:700; display:inline-flex; align-items:center; gap:5px; }
+    .badge-cp-draft    { background:rgba(200,162,39,.1);  color:#7a6010; }
+    .badge-cp-head     { background:#fef9e7; color:#d68910; }
+    .badge-cp-manager  { background:#fdf2e9; color:#e67e22; }
+    .badge-cp-approved { background:#eafaf1; color:#27ae60; }
+    .badge-cp-done     { background:#eaf4fb; color:#2471a3; }
+    .badge-cp-reject   { background:#fdedec; color:#c0392b; }
+
+    /* ─── Sticky Alert ─── */
+    .cp-sticky-bar {
+        background:linear-gradient(90deg,#c0392b,#e74c3c);
+        color:#fff; padding:12px 24px;
+        display:flex; align-items:center; gap:14px;
+        border-radius:10px; margin-bottom:20px;
+        box-shadow:0 4px 16px rgba(192,57,43,.3);
+        animation: pulse-border 2s infinite;
+    }
+    .cp-sticky-bar i { font-size:1.4rem; }
+    .cp-sticky-bar a { color:#fff; font-weight:700; text-decoration:underline; }
+    @@keyframes pulse-border {
+        0%,100% { box-shadow:0 4px 16px rgba(192,57,43,.3); }
+        50%      { box-shadow:0 4px 28px rgba(192,57,43,.6); }
+    }
+
+    /* ─── Hero موحّد لصفحات الأذونات ─── */
+    .cp-hero {
+        position:relative; overflow:hidden;
+        background:linear-gradient(135deg,#4a5d23 0%,#6b7a3a 55%,#8a9655 100%);
+        border-radius:18px; padding:26px 32px; color:#fff;
+        margin-bottom:24px; display:flex; align-items:center; gap:18px;
+        box-shadow:0 8px 32px rgba(74,93,35,.3);
+    }
+    .cp-hero-icon {
+        width:62px; height:62px; border-radius:16px; flex-shrink:0;
+        background:rgba(255,255,255,.16); border:1.5px solid rgba(255,255,255,.3);
+        display:flex; align-items:center; justify-content:center;
+        font-size:27px; color:#fff; z-index:1;
+    }
+    .cp-hero-title { margin:0; font-size:1.35rem; font-weight:800; z-index:1; }
+    .cp-hero-sub   { margin:4px 0 0; font-size:.8rem; opacity:.8; z-index:1; }
+    .cp-hero-bg {
+        position:absolute; left:-15px; bottom:-30px;
+        font-size:120px; color:rgba(255,255,255,.07);
+        transform:rotate(-12deg); pointer-events:none;
+    }
+    .cp-hero-chip {
+        display:inline-flex; align-items:center; gap:6px;
+        background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.3);
+        border-radius:20px; padding:4px 14px; font-size:.72rem; font-weight:700;
+        margin-top:7px;
+    }
+
+    /* ─── Timeline اعتمادات ─── */
+    .cp-timeline { display:flex; gap:0; margin:24px 0; }
+    .cp-step {
+        flex:1; text-align:center; position:relative;
+        padding:14px 8px 10px;
+    }
+    .cp-step::before {
+        content:''; position:absolute; top:22px; left:0; right:50%;
+        height:3px; background:var(--card-border);
+    }
+    .cp-step::after {
+        content:''; position:absolute; top:22px; right:0; left:50%;
+        height:3px; background:var(--card-border);
+    }
+    .cp-step:first-child::before,
+    .cp-step:last-child::after { display:none; }
+    .cp-step.done::before,
+    .cp-step.done::after,
+    .cp-step.done + .cp-step::before { background:#27ae60; }
+    .cp-step.active::before { background:#27ae60; }
+    .cp-dot {
+        width:36px; height:36px; border-radius:50%; border:3px solid var(--card-border);
+        background:var(--card-bg); display:flex; align-items:center; justify-content:center;
+        margin:0 auto 6px; position:relative; z-index:1; font-size:.9rem;
+    }
+    .cp-step.done .cp-dot   { background:#27ae60; border-color:#27ae60; color:#fff; }
+    .cp-step.active .cp-dot { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .cp-step.reject .cp-dot { background:#c0392b; border-color:#c0392b; color:#fff; }
+    .cp-step-lbl { font-size:.75rem; color:var(--muted); }
+    .cp-step.done .cp-step-lbl   { color:#27ae60; font-weight:600; }
+    .cp-step.active .cp-step-lbl { color:var(--accent); font-weight:600; }
+
+    /* ─── Form Card ─── */
+    .cp-form-card {
+        background:var(--card-bg); border:1px solid var(--card-border);
+        border-radius:14px; padding:24px 28px;
+        box-shadow:0 2px 14px rgba(0,0,0,.06); margin-bottom:20px;
+    }
+    .cp-form-card h6 {
+        font-weight:800; color:var(--accent); margin-bottom:18px;
+        padding-bottom:10px; font-size:.9rem;
+        border-bottom:1.5px solid var(--card-border);
+        display:flex; align-items:center; gap:8px;
+    }
+    .cp-label { font-size:.83rem; font-weight:700; color:var(--body-c); margin-bottom:5px; display:block; }
+    .cp-input {
+        width:100%; border:1.5px solid var(--input-border); border-radius:10px;
+        padding:10px 14px; font-size:.88rem; outline:none; transition:.2s;
+        background:var(--card-bg); color:var(--body-c); font-family:'Cairo',sans-serif;
+    }
+    .cp-input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(200,162,39,.12); }
+    .cp-btn-save    { background:var(--accent); color:#fff; border:none; border-radius:10px; padding:11px 30px; font-weight:700; cursor:pointer; font-family:'Cairo',sans-serif; transition:.2s; }
+    .cp-btn-save:hover { background:var(--accent-h); }
+    .cp-btn-back    { background:var(--input-bg); color:var(--body-c); border:1.5px solid var(--input-border); border-radius:10px; padding:10px 24px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; font-weight:600; font-size:.85rem; transition:.2s; }
+    .cp-btn-back:hover { border-color:var(--accent); color:var(--accent); }
+    .cp-btn-approve { background:linear-gradient(135deg,#27ae60,#1e8449); color:#fff; border:none; border-radius:10px; padding:11px 28px; font-weight:700; cursor:pointer; font-family:'Cairo',sans-serif; box-shadow:0 4px 14px rgba(39,174,96,.25); transition:.2s; }
+    .cp-btn-approve:hover { box-shadow:0 6px 20px rgba(39,174,96,.4); transform:translateY(-1px); }
+    .cp-btn-reject  { background:transparent; color:#c0392b; border:1.5px solid rgba(192,57,43,.4); border-radius:10px; padding:11px 28px; font-weight:700; cursor:pointer; font-family:'Cairo',sans-serif; transition:.2s; }
+    .cp-btn-reject:hover { background:#c0392b; border-color:#c0392b; color:#fff; }
+
+    /* ─── Detail grid ─── */
+    .cp-detail-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+    @@media(max-width:900px){ .cp-detail-grid { grid-template-columns:repeat(2,1fr); } }
+    .cp-detail-item {
+        background:var(--input-bg); border:1px solid var(--card-border);
+        border-radius:12px; padding:12px 16px;
+    }
+    .cp-detail-item label { font-size:.72rem; color:var(--muted); margin-bottom:3px; display:flex; align-items:center; gap:5px; }
+    .cp-detail-item label i { color:var(--accent); opacity:.7; }
+    .cp-detail-item span  { font-size:.9rem; font-weight:700; color:var(--body-c); }
+</style>

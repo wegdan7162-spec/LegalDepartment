@@ -1,0 +1,82 @@
+@model LegalDepatment.Models.Entities.CourtPermission
+@using LegalDepatment.Classes
+@{
+    ViewData["Title"] = "مراجعة رئيس القسم";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+@Html.Partial("_CPStyles")
+
+<div class="container-fluid content-area">
+
+    @* Hero *@
+    <div class="cp-hero">
+        <div class="cp-hero-icon"><i class="bi bi-person-check"></i></div>
+        <div>
+            <h2 class="cp-hero-title">مراجعة الطلب</h2>
+            <p class="cp-hero-sub">طلب رقم: <strong>@Model.RequestNumber</strong> — مقدم من: @Model.LegalMember?.MemberName</p>
+            <span class="cp-hero-chip"><i class="bi bi-award"></i> صلاحية رئيس القسم</span>
+        </div>
+        <div style="margin-right:auto;z-index:1">
+            <a asp-action="Index" class="cp-btn-back" style="background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.35)">
+                <i class="bi bi-arrow-right"></i> العودة
+            </a>
+        </div>
+        <i class="bi bi-person-check cp-hero-bg"></i>
+    </div>
+
+    @Html.Partial("_CPTimeline", Model)
+
+    @* تفاصيل الطلب *@
+    <div class="cp-form-card">
+        <h6><i class="bi bi-info-circle"></i> تفاصيل الطلب</h6>
+        <div class="cp-detail-grid">
+            <div class="cp-detail-item">
+                <label><i class="bi bi-person"></i>العضو القانوني</label>
+                <span>@Model.LegalMember?.MemberName</span>
+            </div>
+            <div class="cp-detail-item">
+                <label><i class="bi bi-folder2"></i>الملف / القضية</label>
+                <span>@(!string.IsNullOrWhiteSpace(Model.FileNumber) ? Model.FileNumber : (Model.Lawsuit?.CaseNumber ?? Model.Lawsuit?.IncidentNumber ?? "—"))</span>
+            </div>
+            <div class="cp-detail-item">
+                <label><i class="bi bi-bank"></i>المحكمة</label>
+                <span>@Model.Court?.CourtName</span>
+            </div>
+            <div class="cp-detail-item">
+                <label><i class="bi bi-diagram-3"></i>الدائرة</label>
+                <span>@Model.DivisionName</span>
+            </div>
+            <div class="cp-detail-item">
+                <label><i class="bi bi-calendar-event"></i>تاريخ الجلسة</label>
+                <span>@Model.SessionDate.ToString("yyyy/MM/dd")</span>
+            </div>
+            <div class="cp-detail-item">
+                <label><i class="bi bi-clock"></i>تاريخ الطلب</label>
+                <span>@Model.Created.ToLocalTime().ToString("yyyy/MM/dd hh:mm tt")</span>
+            </div>
+            <div class="cp-detail-item">
+                <label><i class="bi bi-card-checklist"></i>سبب الإذن</label>
+                <span>@Model.PermitReason@(string.IsNullOrWhiteSpace(Model.ReasonDetails) ? "" : $" — {Model.ReasonDetails}")</span>
+            </div>
+        </div>
+    </div>
+
+    @* القرار *@
+    <form asp-action="ReviewHead" asp-route-id="@Model.Id" method="post">
+        @Html.AntiForgeryToken()
+        <div class="cp-form-card">
+            <h6><i class="bi bi-chat-left-text"></i> ملاحظات رئيس القسم (اختياري)</h6>
+            <textarea name="notes" class="cp-input" rows="3" placeholder="أضف ملاحظاتك هنا..."></textarea>
+        </div>
+        <div style="display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap">
+            <a asp-action="Index" class="cp-btn-back">إلغاء</a>
+            <button type="submit" name="approve" value="false" class="cp-btn-reject"
+                onclick="return confirm('هل تريد رفض الطلب؟')">
+                <i class="bi bi-x-circle me-2"></i>رفض الطلب
+            </button>
+            <button type="submit" name="approve" value="true" class="cp-btn-approve">
+                <i class="bi bi-check-circle me-2"></i>الموافقة وإحالة لمدير الإدارة
+            </button>
+        </div>
+    </form>
+</div>

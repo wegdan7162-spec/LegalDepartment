@@ -1,0 +1,156 @@
+@model IEnumerable<LegalDepatment.ViewModels.Identity.RoleVM>
+
+@{
+    ViewData["Title"] = "الأدوار والصلاحيات";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<div class="container-fluid content-area">
+
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-shield me-2"></i>الأدوار والصلاحيات</h4>
+            <small class="text-muted">إجمالي الأدوار: <strong>@Model.Count()</strong></small>
+        </div>
+        @if (User.IsInRole("Prog") || User.IsInRole("Admin"))
+        {
+            <a asp-action="CreateRole" class="btn-p">
+                <i class="bi bi-plus-lg"></i> إضافة دور جديد
+            </a>
+        }
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-3">
+            <i class="bi bi-check-circle me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-3">
+            <i class="bi bi-x-circle me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="empty-state">
+            <i class="bi bi-shield fs-1 text-muted d-block mb-2"></i>
+            <span class="text-muted">لا توجد أدوار مضافة بعد.</span>
+        </div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var role in Model)
+            {
+                <div class="col-lg-4 col-md-6">
+                    <div class="role-card">
+                        <div class="role-icon"><i class="bi bi-shield-fill"></i></div>
+                        <div class="role-name">@role.Name</div>
+                        <div class="role-count">
+                            <i class="bi bi-people me-1"></i>
+                            @role.UsersCount مستخدم
+                        </div>
+
+                        @if (ViewBag.RoleInUse != null && ViewBag.RoleInUse == role.Name)
+                        {
+                            <div class="alert alert-warning py-1 px-2 small mt-2">
+                                <i class="bi bi-exclamation-triangle me-1"></i>لا يمكن حذف هذا الدور لأنه مستخدم
+                            </div>
+                        }
+
+                        <div class="role-actions mt-3 d-flex gap-2 flex-wrap">
+                            <!-- صلاحيات -->
+                            <a asp-action="Permissions" asp-route-roleId="@role.Id"
+                               class="btn-p btn-sm-r">
+                                <i class="bi bi-shield-check me-1"></i>الصلاحيات
+                            </a>
+
+                            @if (User.IsInRole("Prog") || User.IsInRole("Admin"))
+                            {
+                                <a asp-action="EditRole" asp-route-id="@role.Id"
+                                   class="btn-secondary-action btn-sm-r">
+                                    <i class="bi bi-pencil me-1"></i>تعديل
+                                </a>
+                                <button type="button"
+                                        class="btn-danger-action btn-sm-r"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#deleteModal-@role.Id">
+                                    <i class="bi bi-trash me-1"></i>حذف
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Delete Modal -->
+                <div class="modal fade" id="deleteModal-@role.Id" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content modal-custom">
+                            <div class="modal-header">
+                                <h5 class="modal-title text-danger">
+                                    <i class="bi bi-trash me-2"></i>تأكيد الحذف
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                هل أنت متأكد من حذف الدور: <strong class="text-danger">@role.Name</strong>؟
+                            </div>
+                            <div class="modal-footer">
+                                <form asp-action="DeleteRole" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@role.Id" />
+                                    <button type="submit" class="btn-delete">
+                                        <i class="bi bi-trash me-1"></i>حذف
+                                    </button>
+                                </form>
+                                <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+</div>
+
+@section Styles {
+<style>
+.role-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 20px;
+    transition: .2s;
+    box-shadow: var(--card-shadow);
+    height: 100%;
+}
+.role-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 24px rgba(74,101,40,.12);
+    border-color: var(--o300);
+}
+.role-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: var(--accent-l); display: flex; align-items: center;
+    justify-content: center; margin-bottom: 12px;
+}
+.role-icon i { font-size: 22px; color: var(--accent); }
+.role-name { font-size: 18px; font-weight: 700; color: var(--body-c); margin-bottom: 4px; }
+.role-count { font-size: 13px; color: var(--muted); }
+.btn-sm-r { padding: 6px 12px; font-size: 12px; }
+.btn-danger-action {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 6px 12px; border-radius: 8px;
+    background: rgba(192,57,43,.1); color: #c0392b;
+    border: 1px solid rgba(192,57,43,.3); font-size: 12px;
+    font-weight: 600; cursor: pointer; transition: .2s;
+}
+.btn-danger-action:hover { background: #c0392b; color: #fff; }
+</style>
+}

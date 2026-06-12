@@ -1,0 +1,288 @@
+@model List<LegalDepatment.Models.Entities.LegalOpinion>
+@{
+    ViewData["Title"] = "الآراء القانونية";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    var statusOptions = new[] { "جديد", "قيد الدراسة", "مكتمل" };
+}
+
+<div class="container-fluid content-area">
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-chat-left-text me-2"></i>الآراء القانونية</h4>
+            <small class="text-muted">الإجمالي: <strong>@Model.Count</strong></small>
+        </div>
+        <button class="btn-p" data-bs-toggle="modal" data-bs-target="#addModal">
+            <i class="bi bi-plus-lg"></i> إضافة رأي
+        </button>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-3">
+            <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-3">
+            <i class="bi bi-x-circle me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- فلتر -->
+    <form method="get" class="d-flex gap-2 mb-3 flex-wrap">
+        <input type="text" name="search" value="@ViewBag.Search" class="form-control-custom" style="max-width:260px" placeholder="بحث..." />
+        <select name="status" class="form-control-custom" style="max-width:180px">
+            <option value="">-- كل الحالات --</option>
+            @foreach (var s in statusOptions)
+            {
+                <option value="@s" selected="@(ViewBag.StatusFilter == s)">@s</option>
+            }
+        </select>
+        <button type="submit" class="btn-p">بحث</button>
+        @if (!string.IsNullOrEmpty(ViewBag.StatusFilter as string) || !string.IsNullOrEmpty(ViewBag.Search as string))
+        {
+            <a asp-action="Index" class="btn-cancel">مسح</a>
+        }
+    </form>
+
+    <div class="card-box">
+        <table class="legal-tbl">
+            <thead>
+                <tr>
+                    <th style="width:45px">#</th>
+                    <th>رقم الرأي</th>
+                    <th>الموضوع</th>
+                    <th>الجهة الطالبة</th>
+                    <th>تاريخ الطلب</th>
+                    <th>أعده</th>
+                    <th>الحالة</th>
+                    <th class="text-center" style="width:130px">إجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int i = 0; }
+                @foreach (var item in Model)
+                {
+                    i++;
+                    <tr>
+                        <td class="td-num">@i</td>
+                        <td class="fw-semibold">@item.OpinionNumber</td>
+                        <td>@item.Subject</td>
+                        <td class="text-muted small">@(item.RequestingParty ?? "—")</td>
+                        <td class="text-muted small">@item.RequestDate.ToLocalTime().ToString("yyyy/MM/dd")</td>
+                        <td class="small">@(item.PreparedBy ?? "—")</td>
+                        <td>
+                            <span class="badge-status @(item.Status == "مكتمل" ? "s-ok" : item.Status == "قيد الدراسة" ? "s-warn" : "s-new")">
+                                @item.Status
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            <button class="btn-action btn-edit"
+                                    data-id="@item.Id"
+                                    data-num="@item.OpinionNumber"
+                                    data-subj="@item.Subject"
+                                    data-party="@(item.RequestingParty ?? "")"
+                                    data-reqdate="@item.RequestDate.ToString("yyyy-MM-dd")"
+                                    data-opdate="@(item.OpinionDate?.ToString("yyyy-MM-dd") ?? "")"
+                                    data-prep="@(item.PreparedBy ?? "")"
+                                    data-content="@(item.Content ?? "")"
+                                    data-status="@item.Status"
+                                    onclick="openEdit(this)" title="تعديل">
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+                            <button class="btn-action btn-del"
+                                    data-id="@item.Id" data-name="@item.Subject"
+                                    onclick="openDelete(this)" title="حذف">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (!Model.Any())
+        {
+            <div class="empty-state">
+                <i class="bi bi-chat-left-text fs-1 text-muted d-block mb-2"></i>
+                <span class="text-muted">لا توجد آراء قانونية مضافة بعد.</span>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Add Modal -->
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>إضافة رأي قانوني</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">رقم الرأي <span class="text-danger">*</span></label>
+                            <input type="text" name="opinionNumber" class="form-control-custom" required />
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">الموضوع <span class="text-danger">*</span></label>
+                            <input type="text" name="subject" class="form-control-custom" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">الجهة الطالبة</label>
+                            <input type="text" name="requestingParty" class="form-control-custom" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">تاريخ الطلب</label>
+                            <input type="date" name="requestDate" class="form-control-custom" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">تاريخ الرأي</label>
+                            <input type="date" name="opinionDate" class="form-control-custom" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">أعده</label>
+                            <input type="text" name="preparedBy" class="form-control-custom" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">الحالة</label>
+                            <select name="status" class="form-control-custom">
+                                @foreach (var s in statusOptions)
+                                {
+                                    <option value="@s">@s</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">محتوى الرأي</label>
+                            <textarea name="content" class="form-control-custom" rows="4"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>تعديل الرأي القانوني</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="eId" />
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">رقم الرأي <span class="text-danger">*</span></label>
+                            <input type="text" name="opinionNumber" id="eNum" class="form-control-custom" required />
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">الموضوع <span class="text-danger">*</span></label>
+                            <input type="text" name="subject" id="eSubj" class="form-control-custom" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">الجهة الطالبة</label>
+                            <input type="text" name="requestingParty" id="eParty" class="form-control-custom" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">تاريخ الطلب</label>
+                            <input type="date" name="requestDate" id="eReqDate" class="form-control-custom" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">تاريخ الرأي</label>
+                            <input type="date" name="opinionDate" id="eOpDate" class="form-control-custom" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">أعده</label>
+                            <input type="text" name="preparedBy" id="ePrep" class="form-control-custom" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">الحالة</label>
+                            <select name="status" id="eStatus" class="form-control-custom">
+                                @foreach (var s in statusOptions)
+                                {
+                                    <option value="@s">@s</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">محتوى الرأي</label>
+                            <textarea name="content" id="eContent" class="form-control-custom" rows="4"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ التعديل</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger"><i class="bi bi-trash3 me-2"></i>تأكيد الحذف</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Delete" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="dId" />
+                <div class="modal-body">
+                    <p>هل أنت متأكد من حذف: <strong id="dName" class="text-danger"></strong>؟</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-delete"><i class="bi bi-trash3 me-1"></i>حذف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+<style>
+.badge-status { border-radius:20px; padding:3px 12px; font-size:12px; font-weight:600; }
+.s-ok   { background:rgba(39,174,96,.12);  color:#1a6e38; border:1px solid rgba(39,174,96,.3); }
+.s-warn { background:rgba(230,126,34,.12); color:#8a4800; border:1px solid rgba(230,126,34,.3); }
+.s-new  { background:rgba(52,152,219,.12); color:#1a4a7a; border:1px solid rgba(52,152,219,.3); }
+</style>
+}
+@section Scripts {
+<script>
+function openEdit(btn) {
+    document.getElementById('eId').value      = btn.dataset.id;
+    document.getElementById('eNum').value     = btn.dataset.num;
+    document.getElementById('eSubj').value    = btn.dataset.subj;
+    document.getElementById('eParty').value   = btn.dataset.party;
+    document.getElementById('eReqDate').value = btn.dataset.reqdate;
+    document.getElementById('eOpDate').value  = btn.dataset.opdate;
+    document.getElementById('ePrep').value    = btn.dataset.prep;
+    document.getElementById('eContent').value = btn.dataset.content;
+    document.getElementById('eStatus').value  = btn.dataset.status;
+    new bootstrap.Modal(document.getElementById('editModal')).show();
+}
+function openDelete(btn) {
+    document.getElementById('dId').value = btn.dataset.id;
+    document.getElementById('dName').textContent = btn.dataset.name;
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+</script>
+}

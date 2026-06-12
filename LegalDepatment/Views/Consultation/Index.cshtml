@@ -1,0 +1,246 @@
+@model List<LegalDepatment.Models.Entities.Consultation>
+@using LegalDepatment.Models.Entities
+@using LegalDepatment.ViewModels
+@{
+    ViewData["Title"] = "الآراء القانونية";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    var departments = ViewBag.Departments as List<Department> ?? new();
+    var branches    = ViewBag.Branches    as List<Branch>     ?? new();
+    var members     = ViewBag.Members     as List<LegalMember> ?? new();
+    Guid? fDep    = ViewBag.DepartmentId as Guid?;
+    Guid? fBranch = ViewBag.BranchId     as Guid?;
+    Guid? fMember = ViewBag.MemberId     as Guid?;
+}
+<div class="container-fluid content-area">
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-chat-left-text me-2"></i>الآراء القانونية</h4>
+            <small class="text-muted">الإجمالي: <strong>@Model.Count</strong></small>
+        </div>
+        <button class="btn-p" data-bs-toggle="modal" data-bs-target="#addModal"><i class="bi bi-plus-lg"></i> إضافة رأي</button>
+    </div>
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-3">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-3">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    <!-- البحث: بالعضو القانوني / الفرع / الإدارة -->
+    <form method="get" class="d-flex gap-2 mb-3 flex-wrap align-items-center">
+        @{ string _cFilter = ViewBag.Filter as string ?? ""; }
+        <select name="memberId" class="form-control-custom" style="width:180px">
+            <option value="">كل الأعضاء القانونيين</option>
+            @foreach (var m in members)
+            {
+                if (fMember == m.Id) { <option value="@m.Id" selected>@m.MemberName</option> }
+                else { <option value="@m.Id">@m.MemberName</option> }
+            }
+        </select>
+        <select name="branchId" class="form-control-custom" style="width:160px">
+            <option value="">كل الفروع</option>
+            @foreach (var b in branches)
+            {
+                if (fBranch == b.Id) { <option value="@b.Id" selected>@b.BranchName</option> }
+                else { <option value="@b.Id">@b.BranchName</option> }
+            }
+        </select>
+        <select name="departmentId" class="form-control-custom" style="width:160px">
+            <option value="">كل الإدارات</option>
+            @foreach (var d in departments)
+            {
+                if (fDep == d.Id) { <option value="@d.Id" selected>@d.Title</option> }
+                else { <option value="@d.Id">@d.Title</option> }
+            }
+        </select>
+        <select name="status" class="form-control-custom" style="width:140px">
+            <option value="">كل الحالات</option>
+            @if (_cFilter == "قيد الدراسة") { <option value="قيد الدراسة" selected>قيد الدراسة</option> }
+            else { <option value="قيد الدراسة">قيد الدراسة</option> }
+            @if (_cFilter == "منجزة") { <option value="منجزة" selected>منجزة</option> }
+            else { <option value="منجزة">منجزة</option> }
+            @if (_cFilter == "مرفوضة") { <option value="مرفوضة" selected>مرفوضة</option> }
+            else { <option value="مرفوضة">مرفوضة</option> }
+        </select>
+        <input type="text" name="search" value="@ViewBag.Search" class="form-control-custom" style="width:200px" placeholder="بحث بالموضوع أو الخلاصة..." />
+        <button type="submit" class="btn-p">بحث</button>
+        @if (ViewBag.Filter != null || ViewBag.Search != null || fDep != null || fBranch != null || fMember != null)
+        { <a href="@Url.Action("Index")" class="btn-cancel">مسح</a> }
+    </form>
+
+    <div class="card-box">
+        <table class="legal-tbl">
+            <thead><tr>
+                <th style="width:40px">#</th>
+                <th>موضوع الرأي</th>
+                <th>الإدارة</th>
+                <th>الفرع</th>
+                <th>تاريخ الإحالة</th>
+                <th>تاريخ الرد</th>
+                <th>العضو القانوني</th>
+                <th>الحالة</th>
+                <th class="text-center" style="width:140px">إجراءات</th>
+            </tr></thead>
+            <tbody>
+                @{ int i=0; }
+                @foreach (var item in Model)
+                {
+                    i++;
+                    var badgeClass = item.Status switch { "منجزة" => "bg-success", "مرفوضة" => "bg-danger", _ => "bg-warning text-dark" };
+                    <tr>
+                        <td class="td-num">@i</td>
+                        <td class="fw-semibold">@item.Subject</td>
+                        <td>@(item.Department?.Title ?? "—")</td>
+                        <td>@(item.Branch?.BranchName ?? "—")</td>
+                        <td>@item.RequestDate.ToString("dd-MM-yyyy")</td>
+                        <td>@(item.ResponseDate?.ToString("dd-MM-yyyy") ?? "—")</td>
+                        <td>@(item.LegalMember?.MemberName ?? "—")</td>
+                        <td><span class="badge @badgeClass">@item.Status</span></td>
+                        <td class="text-center">
+                            <button class="btn-action btn-edit"
+                                data-id="@item.Id"
+                                data-reqdate="@item.RequestDate.ToString("yyyy-MM-dd")"
+                                data-subject="@item.Subject"
+                                data-status="@item.Status"
+                                data-dep="@(item.DepartmentId?.ToString() ?? "")"
+                                data-branch="@(item.BranchId?.ToString() ?? "")"
+                                data-member="@(item.LegalMemberId?.ToString() ?? "")"
+                                data-respdate="@(item.ResponseDate?.ToString("yyyy-MM-dd") ?? "")"
+                                data-response="@item.Response"
+                                data-notes="@item.Notes"
+                                onclick="openEdit(this)" title="تعديل"><i class="bi bi-pencil-square"></i></button>
+                            <button class="btn-action btn-del" data-id="@item.Id" data-name="@item.Subject" onclick="openDelete(this)" title="حذف"><i class="bi bi-trash3"></i></button>
+                            <button class="btn-action btn-att" onclick="toggleAtt('@item.Id')" title="المرفقات"><i class="bi bi-paperclip"></i></button>
+                        </td>
+                    </tr>
+                    <tr class="att-row d-none" id="att-row-@item.Id">
+                        <td colspan="9" class="p-3">
+                            <partial name="Partial/_Attachments" model='new AttachmentVM { EntityType="Consultation", EntityId=item.Id }' />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (!Model.Any()) { <div class="empty-state"><i class="bi bi-chat-left-text fs-1 text-muted d-block mb-2"></i><span class="text-muted">لا توجد آراء مسجلة.</span></div> }
+    </div>
+</div>
+
+<!-- Add Modal -->
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content modal-custom">
+            <div class="modal-header"><h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>إضافة رأي قانوني</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body row g-3">
+                    <div class="col-12"><label class="form-label fw-semibold">موضوع الرأي <span class="text-danger">*</span></label><input type="text" name="subject" class="form-control-custom" required /></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">الإدارة</label>
+                        <select name="DepartmentId" class="form-control-custom">
+                            <option value="">— اختر —</option>
+                            @foreach (var d in departments) { <option value="@d.Id">@d.Title</option> }
+                        </select></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">الفـــرع</label>
+                        <select name="BranchId" class="form-control-custom">
+                            <option value="">— اختر —</option>
+                            @foreach (var b in branches) { <option value="@b.Id">@b.BranchName</option> }
+                        </select></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">العضو القانوني</label>
+                        <select name="LegalMemberId" class="form-control-custom">
+                            <option value="">— اختر —</option>
+                            @foreach (var m in members) { <option value="@m.Id">@m.MemberName</option> }
+                        </select></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">الحالة</label>
+                        <select name="status" class="form-control-custom"><option value="قيد الدراسة">قيد الدراسة</option><option value="منجزة">منجزة</option><option value="مرفوضة">مرفوضة</option></select></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">تاريخ إحالة الرأي <span class="text-danger">*</span></label><input type="date" name="requestDate" class="form-control-custom" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">تاريخ الرد على الرأي</label><input type="date" name="responseDate" class="form-control-custom" /></div>
+                    <div class="col-12"><label class="form-label fw-semibold">خلاصة الرأي</label><textarea name="response" class="form-control-custom" rows="2"></textarea></div>
+                    <div class="col-12"><label class="form-label fw-semibold">ملاحظة</label><textarea name="notes" class="form-control-custom" rows="2"></textarea></div>
+                    <div class="col-12"><small class="text-muted"><i class="bi bi-paperclip"></i> يمكن إضافة المرفقات بعد الحفظ من زر المرفقات في الجدول.</small></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button><button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content modal-custom">
+            <div class="modal-header"><h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>تعديل الرأي</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <form asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="editId" />
+                <div class="modal-body row g-3">
+                    <div class="col-12"><label class="form-label fw-semibold">موضوع الرأي</label><input type="text" name="subject" id="editSubject" class="form-control-custom" required /></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">الإدارة</label>
+                        <select name="DepartmentId" id="editDep" class="form-control-custom">
+                            <option value="">— اختر —</option>
+                            @foreach (var d in departments) { <option value="@d.Id">@d.Title</option> }
+                        </select></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">الفـــرع</label>
+                        <select name="BranchId" id="editBranch" class="form-control-custom">
+                            <option value="">— اختر —</option>
+                            @foreach (var b in branches) { <option value="@b.Id">@b.BranchName</option> }
+                        </select></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">العضو القانوني</label>
+                        <select name="LegalMemberId" id="editMember" class="form-control-custom">
+                            <option value="">— اختر —</option>
+                            @foreach (var m in members) { <option value="@m.Id">@m.MemberName</option> }
+                        </select></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">الحالة</label>
+                        <select name="status" id="editStatus" class="form-control-custom"><option value="قيد الدراسة">قيد الدراسة</option><option value="منجزة">منجزة</option><option value="مرفوضة">مرفوضة</option></select></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">تاريخ إحالة الرأي</label><input type="date" name="requestDate" id="editReqDate" class="form-control-custom" required /></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">تاريخ الرد على الرأي</label><input type="date" name="responseDate" id="editRespDate" class="form-control-custom" /></div>
+                    <div class="col-12"><label class="form-label fw-semibold">خلاصة الرأي</label><textarea name="response" id="editResponse" class="form-control-custom" rows="2"></textarea></div>
+                    <div class="col-12"><label class="form-label fw-semibold">ملاحظة</label><textarea name="notes" id="editNotes" class="form-control-custom" rows="2"></textarea></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button><button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ التعديل</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header"><h5 class="modal-title text-danger"><i class="bi bi-trash3 me-2"></i>تأكيد الحذف</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <form asp-action="Delete" method="post">@Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="deleteId" />
+                <div class="modal-body"><p>حذف الرأي: <strong id="deleteName" class="text-danger"></strong>؟</p></div>
+                <div class="modal-footer"><button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button><button type="submit" class="btn-delete"><i class="bi bi-trash3 me-1"></i>حذف</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+function openEdit(b) {
+    document.getElementById("editId").value        = b.dataset.id;
+    document.getElementById("editReqDate").value   = b.dataset.reqdate;
+    document.getElementById("editSubject").value   = b.dataset.subject;
+    document.getElementById("editStatus").value    = b.dataset.status;
+    document.getElementById("editDep").value       = b.dataset.dep      || "";
+    document.getElementById("editBranch").value    = b.dataset.branch   || "";
+    document.getElementById("editMember").value    = b.dataset.member   || "";
+    document.getElementById("editRespDate").value  = b.dataset.respdate || "";
+    document.getElementById("editResponse").value  = b.dataset.response || "";
+    document.getElementById("editNotes").value     = b.dataset.notes    || "";
+    new bootstrap.Modal(document.getElementById("editModal")).show();
+}
+function openDelete(b) {
+    document.getElementById("deleteId").value         = b.dataset.id;
+    document.getElementById("deleteName").textContent = b.dataset.name;
+    new bootstrap.Modal(document.getElementById("deleteModal")).show();
+}
+function toggleAtt(id) { document.getElementById("att-row-"+id).classList.toggle("d-none"); }
+</script>
+}

@@ -1,0 +1,127 @@
+@model LegalDepatment.Models.Entities.CourtPermission
+@using LegalDepatment.Classes
+@{
+    ViewData["Title"] = "تفاصيل إذن المحكمة";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+@Html.Partial("_CPStyles")
+
+<div class="container-fluid content-area">
+    <div style="background:linear-gradient(135deg,#6c3483,#4a235a);border-radius:16px;padding:24px 32px;color:#fff;margin-bottom:24px;display:flex;align-items:center;gap:18px;box-shadow:0 8px 32px rgba(108,52,131,.3)">
+        <i class="bi bi-file-earmark-text" style="font-size:46px;opacity:.85"></i>
+        <div>
+            <h2 style="margin:0;font-size:1.4rem;font-weight:700">@Model.RequestNumber</h2>
+            <p style="margin:4px 0 0;font-size:.82rem;opacity:.7">
+                <span class="badge-cp @CourtPermissionStatus.GetBadgeClass(Model.Status)" style="font-size:.75rem">
+                    <i class="bi @CourtPermissionStatus.GetIcon(Model.Status)"></i>
+                    @CourtPermissionStatus.GetArabic(Model.Status)
+                </span>
+            </p>
+        </div>
+        <div style="margin-right:auto">
+            <a asp-action="Index" class="cp-btn-back"><i class="bi bi-arrow-right"></i> العودة</a>
+        </div>
+    </div>
+
+    @Html.Partial("_CPTimeline", Model)
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="cp-form-card" style="height:100%">
+                <h6><i class="bi bi-info-circle"></i> بيانات الطلب</h6>
+                <div class="cp-detail-grid">
+                    <div class="cp-detail-item"><label>العضو القانوني</label><span>@Model.LegalMember?.MemberName</span></div>
+                    <div class="cp-detail-item"><label>الملف</label><span>@(!string.IsNullOrWhiteSpace(Model.FileNumber) ? Model.FileNumber : (Model.Lawsuit?.CaseNumber ?? Model.Lawsuit?.IncidentNumber ?? "—"))</span></div>
+                    <div class="cp-detail-item"><label>المحكمة</label><span>@Model.Court?.CourtName</span></div>
+                    <div class="cp-detail-item"><label>الدائرة</label><span>@Model.DivisionName</span></div>
+                    <div class="cp-detail-item"><label>تاريخ الجلسة</label><span>@Model.SessionDate.ToString("yyyy/MM/dd")</span></div>
+                    <div class="cp-detail-item"><label>تاريخ الطلب</label><span>@Model.Created.ToLocalTime().ToString("yyyy/MM/dd")</span></div>
+                    <div class="cp-detail-item"><label>سبب الإذن</label><span>@Model.PermitReason@(string.IsNullOrWhiteSpace(Model.ReasonDetails) ? "" : $" — {Model.ReasonDetails}")</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="cp-form-card" style="height:100%">
+                <h6><i class="bi bi-check2-all"></i> سلسلة الاعتمادات</h6>
+                <div style="display:flex;flex-direction:column;gap:14px">
+                    <div style="display:flex;align-items:center;gap:10px;padding:10px;background:@(Model.HeadApprovedAt.HasValue?"#eafaf1":"#f9f4fc");border-radius:8px">
+                        <i class="bi @(Model.HeadApprovedAt.HasValue?"bi-check-circle-fill":"bi-clock") fs-5"
+                           style="color:@(Model.Status=="RejectedByHead"?"#c0392b":Model.HeadApprovedAt.HasValue?"#27ae60":"#d68910")"></i>
+                        <div>
+                            <div style="font-size:.82rem;font-weight:600">رئيس القسم</div>
+                            <div style="font-size:.75rem;color:#888">
+                                @(Model.HeadReviewer?.UserName ?? "—") @(Model.HeadApprovedAt.HasValue ? "— " + Model.HeadApprovedAt.Value.ToLocalTime().ToString("yyyy/MM/dd") : "")
+                            </div>
+                            @if (!string.IsNullOrEmpty(Model.HeadNotes))
+                            { <div style="font-size:.75rem;color:#555;font-style:italic">@Model.HeadNotes</div> }
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;padding:10px;background:@(Model.ManagerApprovedAt.HasValue?"#eafaf1":"#f9f4fc");border-radius:8px">
+                        <i class="bi @(Model.ManagerApprovedAt.HasValue?"bi-shield-check":"bi-shield") fs-5"
+                           style="color:@(Model.Status=="RejectedByManager"?"#c0392b":Model.ManagerApprovedAt.HasValue?"#27ae60":"#e67e22")"></i>
+                        <div>
+                            <div style="font-size:.82rem;font-weight:600">مدير الإدارة</div>
+                            <div style="font-size:.75rem;color:#888">
+                                @(Model.ManagerReviewer?.UserName ?? "—") @(Model.ManagerApprovedAt.HasValue ? "— " + Model.ManagerApprovedAt.Value.ToLocalTime().ToString("yyyy/MM/dd") : "")
+                            </div>
+                            @if (!string.IsNullOrEmpty(Model.ManagerNotes))
+                            { <div style="font-size:.75rem;color:#555;font-style:italic">@Model.ManagerNotes</div> }
+                        </div>
+                    </div>
+                    @if (Model.AttendanceExitLog != null)
+                    {
+                        <div style="display:flex;align-items:center;gap:10px;padding:10px;background:#eaf3fb;border-radius:8px">
+                            <i class="bi bi-clock-history fs-5" style="color:#2471a3"></i>
+                            <div>
+                                <div style="font-size:.82rem;font-weight:600">ساعة الخروج المسجلة</div>
+                                <div style="font-size:.75rem;color:#888">
+                                    خروج: @Model.AttendanceExitLog.ExitTime.ToString("yyyy/MM/dd hh:mm tt")
+                                    @if (Model.AttendanceExitLog.ReturnTime.HasValue)
+                                    { <span> | عودة: @Model.AttendanceExitLog.ReturnTime.Value.ToString("hh:mm tt")</span> }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.SessionReport))
+    {
+        <div class="cp-form-card" style="margin-top:16px">
+            <h6><i class="bi bi-journal-check"></i> تقرير الجلسة</h6>
+            <div style="background:#f9f4fc;border-radius:10px;padding:16px;font-size:.9rem;line-height:1.8">
+                @Model.SessionReport
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px">
+                <div class="cp-detail-item">
+                    <label>تأكيد الحضور</label>
+                    <span>
+                        @if (Model.AttendanceConfirmed)
+                        { <span style="color:#27ae60"><i class="bi bi-check-circle-fill"></i> نعم</span> }
+                        else
+                        { <span style="color:#c0392b"><i class="bi bi-x-circle-fill"></i> لا</span> }
+                    </span>
+                </div>
+                <div class="cp-detail-item">
+                    <label>موعد الجلسة التالية</label>
+                    <span>@(Model.NextSessionDate.HasValue ? Model.NextSessionDate.Value.ToString("yyyy/MM/dd") : "—")</span>
+                </div>
+                <div class="cp-detail-item">
+                    <label>تاريخ تقديم التقرير</label>
+                    <span>@(Model.ReportSubmittedAt.HasValue ? Model.ReportSubmittedAt.Value.ToLocalTime().ToString("yyyy/MM/dd hh:mm tt") : "—")</span>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (Model.Status == "ApprovedPending")
+    {
+        <div style="margin-top:16px;text-align:left">
+            <a asp-action="SubmitReport" asp-route-id="@Model.Id" class="cp-btn-save">
+                <i class="bi bi-journal-text me-2"></i>تقديم تقرير الجلسة
+            </a>
+        </div>
+    }
+</div>

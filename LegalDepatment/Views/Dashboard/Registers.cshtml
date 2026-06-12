@@ -1,0 +1,180 @@
+@{
+    ViewData["Title"] = "السجلات القانونية";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<style>
+.reg-page-header{display:flex;align-items:center;gap:14px;margin-bottom:28px;}
+.reg-back{width:40px;height:40px;border-radius:12px;background:var(--card-bg);border:1.5px solid var(--card-border);display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:18px;text-decoration:none;transition:all .2s;flex-shrink:0;}
+.reg-back:hover{background:var(--accent);color:#fff;border-color:var(--accent);}
+.reg-page-title{font-size:20px;font-weight:900;color:var(--body-c);}
+.reg-page-sub{font-size:12px;color:var(--muted);margin-top:3px;}
+
+.reg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+@@media(max-width:1100px){.reg-grid{grid-template-columns:repeat(2,1fr);}}
+@@media(max-width:640px){.reg-grid{grid-template-columns:1fr;}}
+
+.reg-card{
+    border-radius:20px;padding:0;overflow:hidden;
+    box-shadow:0 4px 24px rgba(0,0,0,.08);
+    text-decoration:none;color:var(--body-c);
+    transition:transform .2s,box-shadow .2s;
+    display:flex;flex-direction:column;
+    border:1px solid var(--card-border);
+    background:var(--card-bg);
+}
+.reg-card:hover{transform:translateY(-5px);box-shadow:0 12px 40px rgba(0,0,0,.14);text-decoration:none;color:var(--body-c);}
+
+.reg-card-banner{height:6px;}
+.r1 .reg-card-banner{background:linear-gradient(90deg,#5450d4,#7b78e8);}
+.r2 .reg-card-banner{background:linear-gradient(90deg,#e8962a,#f5c842);}
+.r3 .reg-card-banner{background:linear-gradient(90deg,#27ae60,#52d68a);}
+.r4 .reg-card-banner{background:linear-gradient(90deg,#9b59b6,#c39bd3);}
+.r5 .reg-card-banner{background:linear-gradient(90deg,#2980b9,#5dade2);}
+.r6 .reg-card-banner{background:linear-gradient(90deg,#1abc9c,#48c9b0);}
+
+.reg-card-body{padding:22px 22px 18px;}
+.reg-card-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;}
+.reg-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.r1 .reg-icon{background:rgba(84,80,212,.1);color:#5450d4;}
+.r2 .reg-icon{background:rgba(232,150,42,.1);color:#e8962a;}
+.r3 .reg-icon{background:rgba(39,174,96,.1);color:#27ae60;}
+.r4 .reg-icon{background:rgba(155,89,182,.1);color:#9b59b6;}
+.r5 .reg-icon{background:rgba(41,128,185,.1);color:#2980b9;}
+.r6 .reg-icon{background:rgba(26,188,156,.1);color:#1abc9c;}
+
+.reg-arrow{width:34px;height:34px;border-radius:10px;border:1.5px solid var(--card-border);display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--muted);transition:all .2s;}
+.reg-card:hover .r1 .reg-arrow, .r1.reg-card:hover .reg-arrow{border-color:#5450d4;color:#5450d4;background:rgba(84,80,212,.07);}
+.reg-card:hover .reg-arrow{border-color:var(--accent);color:var(--accent);}
+
+.reg-name{font-size:15px;font-weight:900;color:var(--body-c);margin-bottom:7px;line-height:1.4;}
+.reg-desc{font-size:12px;color:var(--muted);line-height:1.6;}
+.reg-card-footer{padding:14px 22px;border-top:1px solid var(--card-border);display:flex;align-items:center;justify-content:space-between;background:var(--input-bg);}
+.reg-count{font-size:20px;font-weight:900;color:var(--body-c);}
+.reg-count-lbl{font-size:10.5px;color:var(--muted);font-weight:600;margin-top:1px;}
+.reg-open{font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;}
+.r1 .reg-open{color:#5450d4;} .r2 .reg-open{color:#e8962a;} .r3 .reg-open{color:#27ae60;}
+.r4 .reg-open{color:#9b59b6;} .r5 .reg-open{color:#2980b9;} .r6 .reg-open{color:#1abc9c;}
+</style>
+
+<!-- PAGE HEADER -->
+<div class="reg-page-header">
+    <a href="@Url.Action("Index","Dashboard")" class="reg-back"><i class="bi bi-arrow-right"></i></a>
+    <div>
+        <div class="reg-page-title"><i class="bi bi-journals me-2"></i>السجلات القانونية</div>
+        <div class="reg-page-sub">جميع السجلات الرسمية للإدارة القانونية — إجمالي 6 سجلات</div>
+    </div>
+</div>
+
+<!-- CARDS -->
+<div class="reg-grid">
+
+    <!-- 1 - سجل قيد الدعاوي -->
+    <a href="@Url.Action("Index","Lawsuit")" class="reg-card r1">
+        <div class="reg-card-banner"></div>
+        <div class="reg-card-body">
+            <div class="reg-card-top">
+                <div class="reg-icon"><i class="bi bi-journal-text"></i></div>
+                <div class="reg-arrow"><i class="bi bi-arrow-left"></i></div>
+            </div>
+            <div class="reg-name">سجل قيد الدعاوي</div>
+            <div class="reg-desc">تسجيل وتتبّع جميع الدعاوي القضائية — ابتدائية واستئنافية وطعون أمام المحكمة العليا، مع بيانات المدّعي والمحكمة والحالة.</div>
+        </div>
+        <div class="reg-card-footer">
+            <div><div class="reg-count">@ViewBag.LawsuitsCount</div><div class="reg-count-lbl">دعوى مسجّلة</div></div>
+            <span class="reg-open">فتح السجل <i class="bi bi-chevron-left"></i></span>
+        </div>
+    </a>
+
+    <!-- 2 - سجل الصحائف المعلنة -->
+    <a href="@Url.Action("Index","AnnouncedSession")" class="reg-card r2">
+        <div class="reg-card-banner"></div>
+        <div class="reg-card-body">
+            <div class="reg-card-top">
+                <div class="reg-icon"><i class="bi bi-calendar-event"></i></div>
+                <div class="reg-arrow"><i class="bi bi-arrow-left"></i></div>
+            </div>
+            <div class="reg-name">سجل الصحائف المعلنة</div>
+            <div class="reg-desc">جدول الجلسات والصحائف القضائية المعلنة، مع تواريخها والمحاكم المختصة وأسماء الأعضاء القانونيين المرافعين.</div>
+        </div>
+        <div class="reg-card-footer">
+            <div><div class="reg-count">@ViewBag.AnnouncedCount</div><div class="reg-count-lbl">صحيفة مسجّلة</div></div>
+            <span class="reg-open">فتح السجل <i class="bi bi-chevron-left"></i></span>
+        </div>
+    </a>
+
+    <!-- 3 - سجل الأحكام المنفّذة -->
+    <a href="@Url.Action("Index","ExecutedJudgment")" class="reg-card r3">
+        <div class="reg-card-banner"></div>
+        <div class="reg-card-body">
+            <div class="reg-card-top">
+                <div class="reg-icon"><i class="bi bi-check2-circle"></i></div>
+                <div class="reg-arrow"><i class="bi bi-arrow-left"></i></div>
+            </div>
+            <div class="reg-name">سجل الأحكام المنفّذة</div>
+            <div class="reg-desc">قائمة الأحكام القضائية التي نُفّذت فعلياً، مع رقم الحكم وتاريخ التسجيل والجهة المنفِّذة وقيمة الحكم.</div>
+        </div>
+        <div class="reg-card-footer">
+            <div><div class="reg-count">@ViewBag.ExecutedCount</div><div class="reg-count-lbl">حكم منفّذ</div></div>
+            <span class="reg-open">فتح السجل <i class="bi bi-chevron-left"></i></span>
+        </div>
+    </a>
+
+    <!-- 4 - سجل الأحكام لصالح وضد الشركة -->
+    <a href="@Url.Action("Index","CompanyVerdict")" class="reg-card r4">
+        <div class="reg-card-banner"></div>
+        <div class="reg-card-body">
+            <div class="reg-card-top">
+                <div class="reg-icon"><i class="bi bi-trophy"></i></div>
+                <div class="reg-arrow"><i class="bi bi-arrow-left"></i></div>
+            </div>
+            <div class="reg-name">سجل الأحكام لصالح وضد الشركة</div>
+            <div class="reg-desc">تصنيف شامل لجميع الأحكام النهائية الصادرة لصالح الشركة أو ضدّها، مع قيمة الحكم وتصنيف النتيجة.</div>
+        </div>
+        <div class="reg-card-footer">
+            <div>
+                <div class="reg-count">@ViewBag.VerdictCount</div>
+                <div class="reg-count-lbl">
+                    <span style="color:#27ae60">✓ @ViewBag.VerdictWinCount لصالح</span> &nbsp;
+                    <span style="color:#e74c3c">✗ @ViewBag.VerdictLoseCount ضد</span>
+                </div>
+            </div>
+            <span class="reg-open">فتح السجل <i class="bi bi-chevron-left"></i></span>
+        </div>
+    </a>
+
+    <!-- 5 - سجل الصادر -->
+    <a href="@Url.Action("Outgoing","MailRecord")" class="reg-card r5">
+        <div class="reg-card-banner"></div>
+        <div class="reg-card-body">
+            <div class="reg-card-top">
+                <div class="reg-icon"><i class="bi bi-send"></i></div>
+                <div class="reg-arrow"><i class="bi bi-arrow-left"></i></div>
+            </div>
+            <div class="reg-name">سجل الصادر</div>
+            <div class="reg-desc">المراسلات والخطابات الصادرة من الإدارة القانونية إلى الجهات الداخلية والخارجية.</div>
+        </div>
+        <div class="reg-card-footer">
+            <div><div class="reg-count">@ViewBag.OutgoingCount</div><div class="reg-count-lbl">بريد صادر</div></div>
+            <span class="reg-open">فتح السجل <i class="bi bi-chevron-left"></i></span>
+        </div>
+    </a>
+
+    <!-- 6 - سجل الوارد -->
+    <a href="@Url.Action("Incoming","MailRecord")" class="reg-card r6">
+        <div class="reg-card-banner"></div>
+        <div class="reg-card-body">
+            <div class="reg-card-top">
+                <div class="reg-icon"><i class="bi bi-inbox"></i></div>
+                <div class="reg-arrow"><i class="bi bi-arrow-left"></i></div>
+            </div>
+            <div class="reg-name">سجل الوارد</div>
+            <div class="reg-desc">المراسلات والخطابات الواردة إلى الإدارة القانونية من الجهات الداخلية والخارجية.</div>
+        </div>
+        <div class="reg-card-footer">
+            <div><div class="reg-count">@ViewBag.IncomingCount</div><div class="reg-count-lbl">بريد وارد</div></div>
+            <span class="reg-open">فتح السجل <i class="bi bi-chevron-left"></i></span>
+        </div>
+    </a>
+
+</div>

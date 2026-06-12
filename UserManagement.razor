@@ -1,0 +1,963 @@
+@page "/user-management"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "SuperAdmin,Admin")]
+@inject UserManagementService UserSvc
+@inject IJSRuntime JS
+
+<PageTitle>إدارة المستخدمين</PageTitle>
+
+<!-- ══════════════════════════════════════════════════════════════
+     STYLES
+═══════════════════════════════════════════════════════════════ -->
+<style>
+    :root {
+        --primary:   #1e3a5f;
+        --accent:    #c9a84c;
+        --surface:   #ffffff;
+        --bg:        #f0f4f8;
+        --text:      #1a202c;
+        --muted:     #64748b;
+        --border:    #e2e8f0;
+        --danger:    #dc2626;
+        --success:   #16a34a;
+        --radius:    14px;
+        --shadow:    0 4px 24px rgba(30,58,95,.10);
+        --shadow-lg: 0 8px 40px rgba(30,58,95,.16);
+    }
+
+    /* ── Layout ─────────────────────────────────────── */
+    .um-wrapper {
+        direction: rtl;
+        font-family: 'Segoe UI', Tahoma, sans-serif;
+        background: var(--bg);
+        min-height: 100vh;
+        padding: 2rem;
+        color: var(--text);
+    }
+
+    /* ── Hero Header ─────────────────────────────────── */
+    .um-hero {
+        background: linear-gradient(135deg, var(--primary) 0%, #2d5a8e 60%, #1a3050 100%);
+        border-radius: var(--radius);
+        padding: 2rem 2.5rem;
+        margin-bottom: 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: var(--shadow-lg);
+        position: relative;
+        overflow: hidden;
+    }
+    .um-hero::before {
+        content: '';
+        position: absolute;
+        top: -40px; left: -40px;
+        width: 200px; height: 200px;
+        background: rgba(201,168,76,.12);
+        border-radius: 50%;
+    }
+    .um-hero::after {
+        content: '';
+        position: absolute;
+        bottom: -60px; right: 60px;
+        width: 280px; height: 280px;
+        background: rgba(255,255,255,.04);
+        border-radius: 50%;
+    }
+    .um-hero-title {
+        color: #fff;
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin: 0;
+    }
+    .um-hero-sub {
+        color: rgba(255,255,255,.65);
+        font-size: .9rem;
+        margin-top: .25rem;
+    }
+    .um-hero-icon {
+        font-size: 3.5rem;
+        color: var(--accent);
+        opacity: .9;
+        position: relative;
+        z-index: 1;
+    }
+
+    /* ── Stat Cards ──────────────────────────────────── */
+    .um-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+    .stat-card {
+        background: var(--surface);
+        border-radius: var(--radius);
+        padding: 1.1rem 1.2rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        box-shadow: var(--shadow);
+        border-right: 4px solid transparent;
+        transition: transform .2s, box-shadow .2s;
+        cursor: default;
+    }
+    .stat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--shadow-lg);
+    }
+    .stat-icon {
+        width: 44px; height: 44px;
+        border-radius: 10px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.3rem;
+        color: #fff;
+        flex-shrink: 0;
+    }
+    .stat-label { font-size: .78rem; color: var(--muted); }
+    .stat-count { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+
+    /* ── Toolbar ─────────────────────────────────────── */
+    .um-toolbar {
+        background: var(--surface);
+        border-radius: var(--radius);
+        padding: 1.2rem 1.5rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        flex-wrap: wrap;
+        box-shadow: var(--shadow);
+    }
+    .search-box {
+        flex: 1;
+        min-width: 200px;
+        position: relative;
+    }
+    .search-box input {
+        width: 100%;
+        padding: .65rem 1rem .65rem 2.8rem;
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        font-size: .9rem;
+        direction: rtl;
+        outline: none;
+        transition: border-color .2s;
+    }
+    .search-box input:focus { border-color: var(--primary); }
+    .search-box .si {
+        position: absolute;
+        right: .9rem; top: 50%;
+        transform: translateY(-50%);
+        color: var(--muted);
+    }
+    .role-filter select {
+        padding: .65rem 1rem;
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        font-size: .9rem;
+        direction: rtl;
+        outline: none;
+        background: #fff;
+        min-width: 160px;
+        cursor: pointer;
+    }
+    .btn-add {
+        background: linear-gradient(135deg, var(--primary), #2d5a8e);
+        color: #fff;
+        border: none;
+        border-radius: 10px;
+        padding: .65rem 1.4rem;
+        font-size: .9rem;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex; align-items: center; gap: .5rem;
+        transition: opacity .2s, transform .2s;
+        white-space: nowrap;
+    }
+    .btn-add:hover { opacity: .9; transform: translateY(-1px); }
+
+    /* ── Table Card ──────────────────────────────────── */
+    .um-card {
+        background: var(--surface);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+    }
+    .um-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: .9rem;
+    }
+    .um-table thead tr {
+        background: linear-gradient(90deg, var(--primary) 0%, #2d5a8e 100%);
+        color: #fff;
+    }
+    .um-table thead th {
+        padding: 1rem 1.2rem;
+        text-align: right;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+    .um-table tbody tr {
+        border-bottom: 1px solid var(--border);
+        transition: background .15s;
+    }
+    .um-table tbody tr:hover { background: #f8fafc; }
+    .um-table tbody tr:last-child { border-bottom: none; }
+    .um-table td { padding: .9rem 1.2rem; vertical-align: middle; }
+
+    /* ── Avatar ──────────────────────────────────────── */
+    .avatar {
+        width: 40px; height: 40px;
+        border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-weight: 700; font-size: 1rem;
+        color: #fff;
+        flex-shrink: 0;
+    }
+    .user-cell {
+        display: flex; align-items: center; gap: .75rem;
+    }
+    .user-name { font-weight: 600; }
+    .user-email { font-size: .78rem; color: var(--muted); }
+
+    /* ── Role Badge ──────────────────────────────────── */
+    .role-badge {
+        display: inline-flex; align-items: center; gap: .35rem;
+        padding: .3rem .8rem;
+        border-radius: 20px;
+        font-size: .78rem;
+        font-weight: 600;
+        color: #fff;
+    }
+
+    /* ── Status Toggle ───────────────────────────────── */
+    .toggle-wrap {
+        display: flex; align-items: center; gap: .5rem;
+    }
+    .toggle {
+        position: relative;
+        width: 42px; height: 22px;
+        display: inline-block;
+    }
+    .toggle input { display: none; }
+    .toggle-slider {
+        position: absolute; inset: 0;
+        background: #cbd5e1;
+        border-radius: 22px;
+        cursor: pointer;
+        transition: background .3s;
+    }
+    .toggle-slider::before {
+        content: '';
+        position: absolute;
+        left: 3px; top: 3px;
+        width: 16px; height: 16px;
+        background: #fff;
+        border-radius: 50%;
+        transition: transform .3s;
+    }
+    .toggle input:checked + .toggle-slider { background: var(--success); }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(20px); }
+
+    /* ── Action Buttons ──────────────────────────────── */
+    .actions { display: flex; gap: .4rem; }
+    .btn-icon {
+        width: 34px; height: 34px;
+        border: none;
+        border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer;
+        font-size: .9rem;
+        transition: opacity .2s, transform .2s;
+    }
+    .btn-icon:hover { opacity: .85; transform: translateY(-1px); }
+    .btn-edit   { background: #eff6ff; color: #2563eb; }
+    .btn-delete { background: #fef2f2; color: var(--danger); }
+
+    /* ── Empty State ─────────────────────────────────── */
+    .empty-state {
+        text-align: center; padding: 4rem 2rem; color: var(--muted);
+    }
+    .empty-state i { font-size: 4rem; margin-bottom: 1rem; opacity: .3; }
+
+    /* ── Modal Overlay ───────────────────────────────── */
+    .modal-overlay {
+        position: fixed; inset: 0;
+        background: rgba(0,0,0,.45);
+        z-index: 1000;
+        display: flex; align-items: center; justify-content: center;
+        backdrop-filter: blur(3px);
+        animation: fadeIn .2s ease;
+    }
+    @@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .modal-box {
+        background: var(--surface);
+        border-radius: var(--radius);
+        width: 100%;
+        max-width: 540px;
+        box-shadow: var(--shadow-lg);
+        direction: rtl;
+        animation: slideUp .25s ease;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+    @@keyframes slideUp {
+        from { transform: translateY(30px); opacity: 0; }
+        to   { transform: translateY(0);    opacity: 1; }
+    }
+    .modal-header {
+        padding: 1.5rem 1.75rem 1.25rem;
+        border-bottom: 1px solid var(--border);
+        display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-header h5 {
+        margin: 0; font-size: 1.15rem; font-weight: 700;
+        color: var(--primary);
+        display: flex; align-items: center; gap: .5rem;
+    }
+    .modal-close {
+        background: none; border: none;
+        font-size: 1.3rem; color: var(--muted);
+        cursor: pointer; padding: 0 .3rem;
+        line-height: 1;
+        transition: color .2s;
+    }
+    .modal-close:hover { color: var(--danger); }
+    .modal-body { padding: 1.5rem 1.75rem; }
+    .modal-footer {
+        padding: 1.25rem 1.75rem;
+        border-top: 1px solid var(--border);
+        display: flex; gap: .75rem; justify-content: flex-start;
+    }
+
+    /* ── Form ────────────────────────────────────────── */
+    .form-group { margin-bottom: 1.1rem; }
+    .form-group label {
+        display: block; font-size: .85rem;
+        font-weight: 600; color: var(--text);
+        margin-bottom: .4rem;
+    }
+    .form-group label span { color: var(--danger); }
+    .form-control {
+        width: 100%;
+        padding: .65rem 1rem;
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        font-size: .9rem;
+        direction: rtl;
+        outline: none;
+        transition: border-color .2s, box-shadow .2s;
+        box-sizing: border-box;
+    }
+    .form-control:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(30,58,95,.1);
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+    /* ── Buttons ─────────────────────────────────────── */
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary), #2d5a8e);
+        color: #fff; border: none;
+        padding: .65rem 1.6rem;
+        border-radius: 10px;
+        font-size: .9rem; font-weight: 600;
+        cursor: pointer;
+        transition: opacity .2s, transform .2s;
+        display: flex; align-items: center; gap: .5rem;
+    }
+    .btn-primary:hover { opacity: .9; transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: .6; cursor: not-allowed; }
+
+    .btn-outline {
+        background: transparent;
+        color: var(--muted);
+        border: 1.5px solid var(--border);
+        padding: .65rem 1.4rem;
+        border-radius: 10px;
+        font-size: .9rem; font-weight: 600;
+        cursor: pointer;
+        transition: background .2s;
+    }
+    .btn-outline:hover { background: #f1f5f9; }
+
+    .btn-danger {
+        background: var(--danger); color: #fff; border: none;
+        padding: .65rem 1.6rem;
+        border-radius: 10px;
+        font-size: .9rem; font-weight: 600;
+        cursor: pointer;
+        transition: opacity .2s;
+        display: flex; align-items: center; gap: .5rem;
+    }
+    .btn-danger:hover { opacity: .88; }
+
+    /* ── Alert ───────────────────────────────────────── */
+    .alert {
+        padding: .8rem 1.2rem;
+        border-radius: 10px;
+        margin-bottom: 1.2rem;
+        font-size: .88rem;
+        display: flex; align-items: center; gap: .5rem;
+    }
+    .alert-success { background: #f0fdf4; color: var(--success); border: 1px solid #bbf7d0; }
+    .alert-danger   { background: #fef2f2; color: var(--danger);  border: 1px solid #fecaca; }
+
+    /* ── Delete Confirm ──────────────────────────────── */
+    .delete-confirm-icon {
+        text-align: center; padding: 1.5rem 0 .5rem;
+    }
+    .delete-confirm-icon i {
+        font-size: 3.5rem; color: var(--danger);
+    }
+
+    /* ── Pagination ──────────────────────────────────── */
+    .um-pagination {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 1rem 1.5rem;
+        border-top: 1px solid var(--border);
+        font-size: .85rem; color: var(--muted);
+    }
+    .page-btns { display: flex; gap: .4rem; }
+    .page-btn {
+        width: 34px; height: 34px;
+        border: 1.5px solid var(--border);
+        border-radius: 8px;
+        background: #fff;
+        cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        font-size: .85rem;
+        transition: all .2s;
+    }
+    .page-btn:hover, .page-btn.active {
+        background: var(--primary); color: #fff; border-color: var(--primary);
+    }
+    .page-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ── Skeleton ────────────────────────────────────── */
+    .skeleton {
+        background: linear-gradient(90deg, #f0f4f8 25%, #e2e8f0 50%, #f0f4f8 75%);
+        background-size: 200% 100%;
+        animation: shimmer 1.5s infinite;
+        border-radius: 6px;
+    }
+    @@keyframes shimmer {
+        0%   { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+</style>
+
+<!-- Bootstrap Icons CDN -->
+<link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+<!-- ══════════════════════════════════════════════════════════════
+     MARKUP
+═══════════════════════════════════════════════════════════════ -->
+<div class="um-wrapper">
+
+    <!-- ── Hero ──────────────────────────────────────────── -->
+    <div class="um-hero">
+        <div>
+            <h1 class="um-hero-title">إدارة المستخدمين</h1>
+            <p class="um-hero-sub">إدارة حسابات الموظفين وصلاحياتهم داخل المنظومة</p>
+        </div>
+        <i class="bi bi-people-fill um-hero-icon"></i>
+    </div>
+
+    <!-- ── Alert ─────────────────────────────────────────── -->
+    @if (!string.IsNullOrEmpty(alertMessage))
+    {
+        <div class="alert @(alertIsSuccess ? "alert-success" : "alert-danger")">
+            <i class="bi @(alertIsSuccess ? "bi-check-circle-fill" : "bi-exclamation-triangle-fill")"></i>
+            @alertMessage
+        </div>
+    }
+
+    <!-- ── Stats ─────────────────────────────────────────── -->
+    @if (roleStats.Any())
+    {
+        <div class="um-stats">
+            @foreach (var role in AppRoles.All)
+            {
+                <div class="stat-card" style="border-right-color:@AppRoles.RoleColors[role]">
+                    <div class="stat-icon" style="background:@AppRoles.RoleColors[role]">
+                        <i class="bi @AppRoles.RoleIcons[role]"></i>
+                    </div>
+                    <div>
+                        <div class="stat-label">@AppRoles.ArabicNames[role]</div>
+                        <div class="stat-count">@(roleStats.TryGetValue(role, out var c) ? c : 0)</div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <!-- ── Toolbar ────────────────────────────────────────── -->
+    <div class="um-toolbar">
+        <div class="search-box">
+            <i class="bi bi-search si"></i>
+            <input placeholder="بحث بالاسم أو الإيميل…"
+                   @bind="searchText"
+                   @bind:event="oninput" />
+        </div>
+        <div class="role-filter">
+            <select @bind="filterRole">
+                <option value="">كل الأدوار</option>
+                @foreach (var role in AppRoles.All)
+                {
+                    <option value="@role">@AppRoles.ArabicNames[role]</option>
+                }
+            </select>
+        </div>
+        <button class="btn-add" @onclick="OpenAddModal">
+            <i class="bi bi-person-plus-fill"></i>
+            إضافة مستخدم
+        </button>
+    </div>
+
+    <!-- ── Table ──────────────────────────────────────────── -->
+    <div class="um-card">
+        @if (isLoading)
+        {
+            <!-- Skeleton rows -->
+            <table class="um-table">
+                <thead>
+                    <tr>
+                        <th>#</th><th>المستخدم</th><th>الدور</th>
+                        <th>رقم الجوال</th><th>الحالة</th><th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < 5; i++)
+                    {
+                        <tr>
+                            <td><div class="skeleton" style="width:24px;height:18px"></div></td>
+                            <td>
+                                <div class="user-cell">
+                                    <div class="skeleton" style="width:40px;height:40px;border-radius:50%"></div>
+                                    <div>
+                                        <div class="skeleton" style="width:120px;height:14px;margin-bottom:6px"></div>
+                                        <div class="skeleton" style="width:160px;height:12px"></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><div class="skeleton" style="width:90px;height:26px;border-radius:20px"></div></td>
+                            <td><div class="skeleton" style="width:100px;height:14px"></div></td>
+                            <td><div class="skeleton" style="width:42px;height:22px;border-radius:22px"></div></td>
+                            <td><div class="skeleton" style="width:76px;height:34px;border-radius:8px"></div></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else if (!PagedUsers.Any())
+        {
+            <div class="empty-state">
+                <div><i class="bi bi-people"></i></div>
+                <p>لا يوجد مستخدمون مطابقون</p>
+            </div>
+        }
+        else
+        {
+            <table class="um-table">
+                <thead>
+                    <tr>
+                        <th style="width:50px">#</th>
+                        <th>المستخدم</th>
+                        <th>الدور</th>
+                        <th>رقم الجوال</th>
+                        <th style="width:100px">الحالة</th>
+                        <th style="width:110px">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{ int rowNum = (currentPage - 1) * pageSize + 1; }
+                    @foreach (var user in PagedUsers)
+                    {
+                        var color  = AppRoles.RoleColors.TryGetValue(user.Role, out var cl) ? cl : "#6b7280";
+                        var initial = user.UserName?.Length > 0 ? user.UserName[0].ToString().ToUpper() : "؟";
+
+                        <tr>
+                            <td>@(rowNum++)</td>
+                            <td>
+                                <div class="user-cell">
+                                    <div class="avatar" style="background:@color">@initial</div>
+                                    <div>
+                                        <div class="user-name">@user.UserName</div>
+                                        <div class="user-email">@user.Email</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(user.Role))
+                                {
+                                    <span class="role-badge" style="background:@color">
+                                        <i class="bi @(AppRoles.RoleIcons.TryGetValue(user.Role, out var ico) ? ico : "bi-person")"></i>
+                                        @(AppRoles.ArabicNames.TryGetValue(user.Role, out var ar) ? ar : user.Role)
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span style="color:var(--muted);font-size:.82rem">بدون دور</span>
+                                }
+                            </td>
+                            <td style="direction:ltr;text-align:right">
+                                @(string.IsNullOrEmpty(user.PhoneNumber) ? "—" : user.PhoneNumber)
+                            </td>
+                            <td>
+                                <label class="toggle" title="@(user.IsActive ? "مفعّل" : "موقوف")">
+                                    <input type="checkbox" checked="@user.IsActive"
+                                           @onchange="() => ToggleStatus(user)" />
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </td>
+                            <td>
+                                <div class="actions">
+                                    <button class="btn-icon btn-edit"
+                                            title="تعديل"
+                                            @onclick="() => OpenEditModal(user)">
+                                        <i class="bi bi-pencil-fill"></i>
+                                    </button>
+                                    <button class="btn-icon btn-delete"
+                                            title="حذف"
+                                            @onclick="() => OpenDeleteModal(user)">
+                                        <i class="bi bi-trash3-fill"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <!-- Pagination -->
+            <div class="um-pagination">
+                <span>عرض @PagedUsers.Count() من أصل @FilteredUsers.Count() مستخدم</span>
+                <div class="page-btns">
+                    <button class="page-btn" disabled="@(currentPage == 1)"
+                            @onclick="() => currentPage--">
+                        <i class="bi bi-chevron-right"></i>
+                    </button>
+                    @for (int p = 1; p <= TotalPages; p++)
+                    {
+                        var pg = p;
+                        <button class="page-btn @(currentPage == pg ? "active" : "")"
+                                @onclick="() => currentPage = pg">@pg</button>
+                    }
+                    <button class="page-btn" disabled="@(currentPage == TotalPages)"
+                            @onclick="() => currentPage++">
+                        <i class="bi bi-chevron-left"></i>
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     MODAL: إضافة / تعديل
+═══════════════════════════════════════════════════════════════ -->
+@if (showFormModal)
+{
+    <div class="modal-overlay" @onclick="CloseModals">
+        <div class="modal-box" @onclick:stopPropagation>
+            <div class="modal-header">
+                <h5>
+                    <i class="bi @(isEditMode ? "bi-pencil-square" : "bi-person-plus-fill")"></i>
+                    @(isEditMode ? "تعديل بيانات المستخدم" : "إضافة مستخدم جديد")
+                </h5>
+                <button class="modal-close" @onclick="CloseModals">✕</button>
+            </div>
+            <div class="modal-body">
+
+                @if (!string.IsNullOrEmpty(modalError))
+                {
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        @modalError
+                    </div>
+                }
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>اسم المستخدم <span>*</span></label>
+                        <input class="form-control" @bind="formModel.UserName"
+                               placeholder="مثال: ahmed.ali" />
+                    </div>
+                    <div class="form-group">
+                        <label>رقم الجوال</label>
+                        <input class="form-control" @bind="formModel.PhoneNumber"
+                               placeholder="05xxxxxxxx" dir="ltr" />
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>البريد الإلكتروني <span>*</span></label>
+                    <input class="form-control" type="email"
+                           @bind="formModel.Email"
+                           placeholder="user@company.com" dir="ltr" />
+                </div>
+
+                @if (!isEditMode)
+                {
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>كلمة المرور <span>*</span></label>
+                            <input class="form-control" type="password"
+                                   @bind="formPassword"
+                                   placeholder="كلمة مرور قوية" dir="ltr" />
+                        </div>
+                        <div class="form-group">
+                            <label>تأكيد كلمة المرور <span>*</span></label>
+                            <input class="form-control" type="password"
+                                   @bind="formPasswordConfirm"
+                                   placeholder="أعد إدخال كلمة المرور" dir="ltr" />
+                        </div>
+                    </div>
+                }
+
+                <div class="form-group">
+                    <label>الدور الوظيفي <span>*</span></label>
+                    <select class="form-control" @bind="formModel.Role">
+                        <option value="">-- اختر الدور --</option>
+                        @foreach (var role in AppRoles.All)
+                        {
+                            <option value="@role">@AppRoles.ArabicNames[role]</option>
+                        }
+                    </select>
+                </div>
+
+            </div>
+            <div class="modal-footer">
+                <button class="btn-primary" @onclick="SubmitForm" disabled="@isSaving">
+                    @if (isSaving)
+                    {
+                        <span class="spinner-border spinner-border-sm" role="status"></span>
+                        <span>جاري الحفظ…</span>
+                    }
+                    else
+                    {
+                        <i class="bi bi-floppy-fill"></i>
+                        <span>@(isEditMode ? "حفظ التعديلات" : "إنشاء الحساب")</span>
+                    }
+                </button>
+                <button class="btn-outline" @onclick="CloseModals">إلغاء</button>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ══════════════════════════════════════════════════════════════
+     MODAL: تأكيد الحذف
+═══════════════════════════════════════════════════════════════ -->
+@if (showDeleteModal && deleteTarget != null)
+{
+    <div class="modal-overlay" @onclick="CloseModals">
+        <div class="modal-box" style="max-width:420px" @onclick:stopPropagation>
+            <div class="modal-header">
+                <h5 style="color:var(--danger)">
+                    <i class="bi bi-trash3-fill"></i>
+                    تأكيد الحذف
+                </h5>
+                <button class="modal-close" @onclick="CloseModals">✕</button>
+            </div>
+            <div class="modal-body" style="text-align:center">
+                <div class="delete-confirm-icon">
+                    <i class="bi bi-exclamation-octagon-fill"></i>
+                </div>
+                <p style="font-size:1.05rem;font-weight:600;margin:.5rem 0">
+                    هل أنت متأكد من حذف المستخدم؟
+                </p>
+                <p style="color:var(--muted);font-size:.9rem">
+                    <strong>@deleteTarget.UserName</strong> (@deleteTarget.Email)
+                    <br />لا يمكن التراجع عن هذا الإجراء.
+                </p>
+            </div>
+            <div class="modal-footer" style="justify-content:center">
+                <button class="btn-danger" @onclick="ConfirmDelete" disabled="@isSaving">
+                    <i class="bi bi-trash3-fill"></i>
+                    نعم، احذف
+                </button>
+                <button class="btn-outline" @onclick="CloseModals">تراجع</button>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ══════════════════════════════════════════════════════════════
+     CODE
+═══════════════════════════════════════════════════════════════ -->
+@code {
+
+    // ── State ────────────────────────────────────────────────
+    private List<UserDto> allUsers   = new();
+    private Dictionary<string, int> roleStats = new();
+    private bool  isLoading   = true;
+    private bool  isSaving    = false;
+    private string searchText = "";
+    private string filterRole = "";
+    private int    currentPage = 1;
+    private const int pageSize = 10;
+
+    // Alerts
+    private string alertMessage   = "";
+    private bool   alertIsSuccess = true;
+
+    // Modals
+    private bool    showFormModal   = false;
+    private bool    showDeleteModal = false;
+    private bool    isEditMode      = false;
+    private UserDto formModel       = new();
+    private UserDto? deleteTarget   = null;
+    private string  formPassword        = "";
+    private string  formPasswordConfirm = "";
+    private string  modalError          = "";
+
+    // ── Computed ──────────────────────────────────────────────
+    private IEnumerable<UserDto> FilteredUsers => allUsers
+        .Where(u =>
+            (string.IsNullOrEmpty(searchText) ||
+             u.UserName.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+             u.Email.Contains(searchText, StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrEmpty(filterRole) || u.Role == filterRole));
+
+    private IEnumerable<UserDto> PagedUsers =>
+        FilteredUsers.Skip((currentPage - 1) * pageSize).Take(pageSize);
+
+    private int TotalPages =>
+        Math.Max(1, (int)Math.Ceiling((double)FilteredUsers.Count() / pageSize));
+
+    // ── Lifecycle ─────────────────────────────────────────────
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        isLoading = true;
+        allUsers  = await UserSvc.GetAllUsersAsync();
+        roleStats = await UserSvc.GetRoleStatsAsync();
+        isLoading = false;
+        currentPage = 1;
+    }
+
+    // ── Modals ────────────────────────────────────────────────
+    private void OpenAddModal()
+    {
+        isEditMode          = false;
+        formModel           = new UserDto();
+        formPassword        = "";
+        formPasswordConfirm = "";
+        modalError          = "";
+        showFormModal       = true;
+    }
+
+    private void OpenEditModal(UserDto user)
+    {
+        isEditMode  = true;
+        formModel   = new UserDto
+        {
+            Id          = user.Id,
+            UserName    = user.UserName,
+            Email       = user.Email,
+            PhoneNumber = user.PhoneNumber,
+            Role        = user.Role
+        };
+        modalError    = "";
+        showFormModal = true;
+    }
+
+    private void OpenDeleteModal(UserDto user)
+    {
+        deleteTarget     = user;
+        showDeleteModal  = true;
+    }
+
+    private void CloseModals()
+    {
+        showFormModal   = false;
+        showDeleteModal = false;
+        deleteTarget    = null;
+        modalError      = "";
+    }
+
+    // ── Submit Form ───────────────────────────────────────────
+    private async Task SubmitForm()
+    {
+        modalError = "";
+
+        if (string.IsNullOrWhiteSpace(formModel.UserName) ||
+            string.IsNullOrWhiteSpace(formModel.Email))
+        {
+            modalError = "يرجى ملء الحقول الإلزامية.";
+            return;
+        }
+
+        if (!isEditMode)
+        {
+            if (string.IsNullOrEmpty(formPassword))
+            {
+                modalError = "يرجى إدخال كلمة المرور.";
+                return;
+            }
+            if (formPassword != formPasswordConfirm)
+            {
+                modalError = "كلمتا المرور غير متطابقتين.";
+                return;
+            }
+        }
+
+        isSaving = true;
+        var (success, msg) = isEditMode
+            ? await UserSvc.UpdateUserAsync(formModel)
+            : await UserSvc.CreateUserAsync(formModel, formPassword);
+        isSaving = false;
+
+        if (success)
+        {
+            CloseModals();
+            ShowAlert(msg, true);
+            await LoadData();
+        }
+        else
+        {
+            modalError = msg;
+        }
+    }
+
+    // ── Delete ────────────────────────────────────────────────
+    private async Task ConfirmDelete()
+    {
+        if (deleteTarget == null) return;
+        isSaving = true;
+        var (success, msg) = await UserSvc.DeleteUserAsync(deleteTarget.Id);
+        isSaving = false;
+        CloseModals();
+        ShowAlert(msg, success);
+        if (success) await LoadData();
+    }
+
+    // ── Toggle Status ─────────────────────────────────────────
+    private async Task ToggleStatus(UserDto user)
+    {
+        await UserSvc.ToggleUserStatusAsync(user.Id);
+        user.IsActive = !user.IsActive;
+        ShowAlert(user.IsActive ? "تم تفعيل الحساب" : "تم إيقاف الحساب", true);
+    }
+
+    // ── Alert helper ─────────────────────────────────────────
+    private async void ShowAlert(string msg, bool success)
+    {
+        alertMessage   = msg;
+        alertIsSuccess = success;
+        StateHasChanged();
+        await Task.Delay(3500);
+        alertMessage = "";
+        StateHasChanged();
+    }
+}

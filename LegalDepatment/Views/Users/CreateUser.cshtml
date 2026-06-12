@@ -1,0 +1,234 @@
+@model LegalDepatment.ViewModels.Identity.CreateUserVM
+@using LegalDepatment.Models.Entities
+
+@{
+    ViewData["Title"] = "إضافة مستخدم جديد";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<div class="container-fluid content-area">
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-person-plus me-2"></i>إضافة مستخدم جديد</h4>
+        </div>
+        <a asp-action="Index" class="btn-secondary-action">
+            <i class="bi bi-arrow-right me-1"></i> العودة للقائمة
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+            <div class="cu-card">
+
+                <!-- رأس الكرت -->
+                <div class="cu-hero">
+                    <div class="cu-hero-avatar"><i class="bi bi-person-plus-fill"></i></div>
+                    <div>
+                        <div class="cu-hero-title">حساب مستخدم جديد</div>
+                        <div class="cu-hero-sub">عبّي البيانات وسيستلم المستخدم بريد التفعيل تلقائياً</div>
+                    </div>
+                </div>
+
+                <form asp-action="CreateUser" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="cu-body">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3 small"></div>
+
+                        <!-- البيانات الشخصية -->
+                        <div class="cu-section">
+                            <div class="cu-section-title"><span class="cu-step">1</span>البيانات الشخصية</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="FullName" class="form-label-custom">الاسم الكامل <span class="text-danger">*</span></label>
+                                    <div class="cu-input-wrap">
+                                        <i class="bi bi-person"></i>
+                                        <input asp-for="FullName" class="form-control-custom cu-input" placeholder="أدخل الاسم الكامل" autofocus />
+                                    </div>
+                                    <span asp-validation-for="FullName" class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label asp-for="Email" class="form-label-custom">البريد الإلكتروني <span class="text-danger">*</span></label>
+                                    <div class="cu-input-wrap">
+                                        <i class="bi bi-envelope"></i>
+                                        <input asp-for="Email" type="email" class="form-control-custom cu-input" placeholder="example@domain.com" dir="ltr" style="text-align:left" />
+                                    </div>
+                                    <span asp-validation-for="Email" class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label asp-for="PhoneNumber" class="form-label-custom">رقم الهاتف</label>
+                                    <div class="cu-input-wrap">
+                                        <i class="bi bi-telephone"></i>
+                                        <input asp-for="PhoneNumber" type="tel" class="form-control-custom cu-input" placeholder="09xxxxxxxx" dir="ltr" style="text-align:left" />
+                                    </div>
+                                    <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label asp-for="JobTitle" class="form-label-custom">الوظيفة <span class="text-danger">*</span></label>
+                                    <select asp-for="JobTitle" class="form-control-custom">
+                                        <option value="">-- اختر الوظيفة --</option>
+                                        @foreach (var kv in JobTitleHelper.All)
+                                        {
+                                            <option value="@kv.Key">@kv.Value</option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="JobTitle" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- الصلاحيات -->
+                        <div class="cu-section">
+                            <div class="cu-section-title"><span class="cu-step">2</span>الصلاحيات</div>
+                            <div class="row g-3">
+                                <div class="col-md-12">
+                                    <label asp-for="RoleId" class="form-label-custom">الدور في النظام <span class="text-danger">*</span></label>
+                                    <select asp-for="RoleId" class="form-control-custom role-select" id="roleSelect"
+                                            onchange="updateRoleBadge(this)">
+                                        <option value="">-- اختر الدور --</option>
+                                        @foreach (var item in (ViewBag.Roles as IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>) ?? Enumerable.Empty<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>())
+                                        {
+                                            var arName = LegalDepatment.Classes.AppRoles.GetArabic(item.Text);
+                                            var color  = LegalDepatment.Classes.AppRoles.GetColor(item.Text);
+                                            if (item.Selected)
+                                            {
+                                                <option value="@item.Value" data-color="@color" data-ar="@arName" selected>@arName</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@item.Value" data-color="@color" data-ar="@arName">@arName</option>
+                                            }
+                                        }
+                                    </select>
+                                    <span asp-validation-for="RoleId" class="text-danger small"></span>
+                                    <div id="roleBadgePreview" class="mt-2" style="display:none">
+                                        <span id="roleBadge" style="border-radius:20px;padding:5px 16px;font-size:13px;font-weight:700;border:1.5px solid;display:inline-flex;align-items:center;gap:6px"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- تنبيه كلمة المرور -->
+                        <div class="cu-note">
+                            <i class="bi bi-shield-lock"></i>
+                            <span>سيتم توليد كلمة مرور تلقائياً وإرسالها مع رابط التفعيل إلى البريد الإلكتروني.</span>
+                        </div>
+                    </div>
+
+                    <!-- التذييل -->
+                    <div class="cu-foot">
+                        <a asp-action="Index" class="btn-cancel">إلغاء</a>
+                        <button type="submit" class="btn-p cu-save">
+                            <i class="bi bi-check-lg me-1"></i> حفظ المستخدم
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+<style>
+/* ─── الكرت الرئيسي ─────────────────────────────── */
+.cu-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 18px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.08);
+    overflow: hidden;
+}
+
+/* رأس متدرّج */
+.cu-hero {
+    background: linear-gradient(135deg, #4a5d23 0%, #6b7a3a 55%, #8a9655 100%);
+    padding: 26px 30px;
+    display: flex; align-items: center; gap: 18px;
+}
+.cu-hero-avatar {
+    width: 58px; height: 58px; border-radius: 16px;
+    background: rgba(255,255,255,.18);
+    border: 1.5px solid rgba(255,255,255,.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; color: #fff; flex-shrink: 0;
+}
+.cu-hero-title { font-size: 18px; font-weight: 900; color: #fff; }
+.cu-hero-sub   { font-size: 12.5px; color: rgba(255,255,255,.8); margin-top: 3px; }
+
+.cu-body { padding: 26px 30px; }
+
+/* ─── الأقسام المرقّمة ──────────────────────────── */
+.cu-section { margin-bottom: 24px; }
+.cu-section-title {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13.5px; font-weight: 800; color: var(--body-c);
+    margin-bottom: 14px; padding-bottom: 10px;
+    border-bottom: 1px dashed var(--card-border);
+}
+.cu-step {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800; flex-shrink: 0;
+}
+
+/* ─── حقول بأيقونات ─────────────────────────────── */
+.cu-input-wrap { position: relative; }
+.cu-input-wrap > i {
+    position: absolute; right: 13px; top: 50%; transform: translateY(-50%);
+    color: var(--accent); opacity: .55; font-size: 14px; pointer-events: none;
+}
+.cu-input-wrap .cu-input { padding-right: 38px; }
+.cu-input-wrap:focus-within > i { opacity: 1; }
+
+/* ─── تنبيه كلمة المرور ─────────────────────────── */
+.cu-note {
+    display: flex; align-items: center; gap: 12px;
+    background: rgba(200,162,39,.07);
+    border: 1px solid rgba(200,162,39,.25);
+    border-right: 3px solid var(--accent);
+    border-radius: 12px; padding: 13px 16px;
+    font-size: 12.5px; color: var(--body-c);
+}
+.cu-note i { font-size: 18px; color: var(--accent); flex-shrink: 0; }
+
+/* ─── التذييل ───────────────────────────────────── */
+.cu-foot {
+    display: flex; justify-content: flex-end; gap: 10px;
+    padding: 16px 30px;
+    background: var(--input-bg);
+    border-top: 1px solid var(--card-border);
+}
+.cu-save { padding: 10px 28px; }
+
+/* زر العودة */
+.btn-secondary-action {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 6px; padding: 9px 16px; border-radius: 10px;
+    background: var(--input-bg); color: var(--body-c);
+    border: 1.5px solid var(--input-border); font-size: 13px;
+    font-weight: 700; cursor: pointer; transition: .2s; text-decoration: none;
+}
+.btn-secondary-action:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+<script>
+function updateRoleBadge(sel) {
+    var opt = sel.options[sel.selectedIndex];
+    var preview = document.getElementById('roleBadgePreview');
+    var badge   = document.getElementById('roleBadge');
+    if (!opt || !opt.value) { preview.style.display = 'none'; return; }
+    var color = opt.dataset.color || '#6b7280';
+    badge.textContent = opt.dataset.ar || opt.text;
+    badge.style.background   = color + '22';
+    badge.style.color        = color;
+    badge.style.borderColor  = color + '88';
+    preview.style.display = 'block';
+}
+</script>
+}

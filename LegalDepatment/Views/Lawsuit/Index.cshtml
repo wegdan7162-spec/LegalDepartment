@@ -1,0 +1,191 @@
+@model List<LegalDepatment.Models.Entities.Lawsuit>
+@using LegalDepatment.ViewModels
+
+@{
+    ViewData["Title"] = "سجل قيد الدعاوي";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<div class="container-fluid content-area">
+
+    <!-- Header -->
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-journal-text me-2"></i>سجل قيد الدعاوي</h4>
+            <small class="text-muted">إجمالي الدعاوي: <strong>@ViewBag.Total</strong></small>
+        </div>
+        <a asp-action="Create" class="btn-p">
+            <i class="bi bi-plus-lg"></i> تسجيل دعوى جديدة
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+            <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Filter Bar -->
+    <form method="get" class="filter-bar mb-3">
+        <input type="text" name="search" value="@ViewBag.Search"
+               class="form-control-custom" style="max-width:260px"
+               placeholder="بحث برقم الحادث أو اسم المدعي..." />
+
+        @{ string _lStatus = ViewBag.Status as string ?? ""; }
+        <select name="status" class="form-control-custom" style="max-width:160px">
+            <option value="">كل الحالات</option>
+            @foreach (var s in new[]{"نشطة","منتهية","استئنافية","محكمة عليا","منفّذة","تسوية"})
+            {
+                @if (_lStatus == s) { <option value="@s" selected>@s</option> }
+                else { <option value="@s">@s</option> }
+            }
+        </select>
+
+        <select name="branch" asp-items="ViewBag.Branches" class="form-control-custom" style="max-width:160px">
+            <option value="">كل الفروع</option>
+        </select>
+
+        <button type="submit" class="btn-p">
+            <i class="bi bi-search"></i> بحث
+        </button>
+        <a asp-action="Index" class="btn-cancel">مسح</a>
+    </form>
+
+    <!-- Table -->
+    <div class="card-box">
+        <table class="legal-tbl">
+            <thead>
+                <tr>
+                    <th style="width:44px">#</th>
+                    <th>رقم الحادث</th>
+                    <th>رقم الدعوى</th>
+                    <th>المدعي</th>
+                    <th>الفرع</th>
+                    <th>المحكمة</th>
+                    <th>نوع الدعوى</th>
+                    <th>الحالة</th>
+                    <th>الجلسة القادمة</th>
+                    <th class="text-center" style="width:140px">إجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int i = 0; }
+                @foreach (var item in Model)
+                {
+                    i++;
+                    <tr>
+                        <td class="td-num">@i</td>
+                        <td class="fw-semibold text-accent">@item.IncidentNumber</td>
+                        <td>@(item.CaseNumber ?? "—")</td>
+                        <td>@(item.Plaintiff?.PlaintiffName ?? "—")</td>
+                        <td>@(item.Branch?.BranchName ?? "—")</td>
+                        <td>@(item.Court?.CourtName ?? "—")</td>
+                        <td>@(item.CaseType ?? "—")</td>
+                        <td><span class="status-badge @GetStatusClass(item.Status)">@item.Status</span></td>
+                        <td class="small text-muted">
+                            @(item.NextHearingDate.HasValue ? item.NextHearingDate.Value.ToString("dd/MM/yyyy") : "—")
+                        </td>
+                        <td class="text-center">
+                            <a asp-action="Details" asp-route-id="@item.Id"
+                               class="btn-action" style="color:var(--accent)" title="تفاصيل">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a asp-action="Edit" asp-route-id="@item.Id"
+                               class="btn-action btn-edit" title="تعديل">
+                                <i class="bi bi-pencil-square"></i>
+                            </a>
+                            <button class="btn-action btn-del"
+                                    data-id="@item.Id"
+                                    data-name="@item.IncidentNumber"
+                                    onclick="openDelete(this)" title="حذف">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                            <button class="btn-action btn-att"
+                                    onclick="toggleAtt('@item.Id')" title="المرفقات">
+                                <i class="bi bi-paperclip"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="att-row d-none" id="att-row-@item.Id">
+                        <td colspan="10" class="p-3">
+                            <partial name="Partial/_Attachments"
+                                     model='new AttachmentVM { EntityType="Lawsuit", EntityId=item.Id }' />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (!Model.Any())
+        {
+            <div class="empty-state">
+                <i class="bi bi-journal-text fs-1 text-muted d-block mb-2"></i>
+                <span class="text-muted">لا توجد دعاوي مسجّلة بعد.</span>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger"><i class="bi bi-trash3 me-2"></i>تأكيد الحذف</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Delete" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="deleteId" />
+                <div class="modal-body">
+                    <p>هل أنت متأكد من حذف الدعوى رقم: <strong id="deleteName" class="text-danger"></strong>؟</p>
+                    <small class="text-muted">سيتم حذف الدعوى نهائياً ولا يمكن التراجع.</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-delete"><i class="bi bi-trash3 me-1"></i>حذف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.filter-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.text-accent { color:var(--accent); }
+.status-badge {
+    font-size:11px; font-weight:700; padding:3px 10px;
+    border-radius:20px; display:inline-block; white-space:nowrap;
+}
+.s-active   { background:rgba(39,174,96,.12);  color:#27ae60; }
+.s-appeal   { background:rgba(74,101,40,.12);  color:var(--accent); }
+.s-supreme  { background:rgba(155,89,182,.12); color:#9b59b6; }
+.s-exec     { background:rgba(26,188,156,.12); color:#1abc9c; }
+.s-settle   { background:rgba(230,126,34,.12); color:#e67e22; }
+.s-closed   { background:rgba(150,150,150,.12);color:#888; }
+</style>
+
+@functions {
+    string GetStatusClass(string s) => s switch {
+        "نشطة"      => "s-active",
+        "استئنافية" => "s-appeal",
+        "محكمة عليا"=> "s-supreme",
+        "منفّذة"    => "s-exec",
+        "تسوية"     => "s-settle",
+        _           => "s-closed"
+    };
+}
+
+@section Scripts {
+<script>
+function openDelete(btn) {
+    document.getElementById('deleteId').value         = btn.dataset.id;
+    document.getElementById('deleteName').textContent = btn.dataset.name;
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+function toggleAtt(id) {
+    document.getElementById('att-row-' + id).classList.toggle('d-none');
+}
+</script>
+}

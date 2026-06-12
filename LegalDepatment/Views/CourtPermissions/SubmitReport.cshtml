@@ -1,0 +1,76 @@
+@model LegalDepatment.Models.Entities.CourtPermission
+@using LegalDepatment.Classes
+@{
+    ViewData["Title"] = "تقرير الجلسة";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+@Html.Partial("_CPStyles")
+
+<div class="container-fluid content-area">
+
+    @* Sticky warning banner *@
+    <div class="cp-sticky-bar">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>
+            <strong>تنبيه مهم:</strong> يجب تعبئة تقرير الجلسة — هذا الإشعار لن يختفي حتى تقديم التقرير.
+        </span>
+    </div>
+
+    <div style="background:linear-gradient(135deg,#27ae60,#1e8449);border-radius:16px;padding:24px 32px;color:#fff;margin-bottom:24px;display:flex;align-items:center;gap:18px;box-shadow:0 8px 32px rgba(39,174,96,.3)">
+        <i class="bi bi-journal-text" style="font-size:46px;opacity:.85"></i>
+        <div>
+            <h2 style="margin:0;font-size:1.4rem;font-weight:700">تقرير ما بعد الجلسة</h2>
+            <p style="margin:4px 0 0;font-size:.82rem;opacity:.75">طلب رقم: @Model.RequestNumber | جلسة: @Model.SessionDate.ToString("yyyy/MM/dd")</p>
+        </div>
+        <div style="margin-right:auto">
+            <a asp-action="Index" class="cp-btn-back"><i class="bi bi-arrow-right"></i> العودة</a>
+        </div>
+    </div>
+
+    @Html.Partial("_CPTimeline", Model)
+
+    <div class="cp-form-card">
+        <h6><i class="bi bi-info-circle"></i> ملخص الجلسة</h6>
+        <div class="cp-detail-grid">
+            <div class="cp-detail-item"><label>العضو</label><span>@Model.LegalMember?.MemberName</span></div>
+            <div class="cp-detail-item"><label>المحكمة</label><span>@Model.Court?.CourtName</span></div>
+            <div class="cp-detail-item"><label>الدائرة</label><span>@Model.DivisionName</span></div>
+            <div class="cp-detail-item"><label>الملف</label><span>@(!string.IsNullOrWhiteSpace(Model.FileNumber) ? Model.FileNumber : (Model.Lawsuit?.CaseNumber ?? Model.Lawsuit?.IncidentNumber ?? "—"))</span></div>
+        </div>
+    </div>
+
+    <form asp-action="SubmitReport" asp-route-id="@Model.Id" method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="cp-form-card">
+            <h6><i class="bi bi-journal-text"></i> تفاصيل الجلسة</h6>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="cp-label">ما استجد في الجلسة <span class="text-danger">*</span></label>
+                    <textarea name="sessionReport" class="cp-input" rows="5" required
+                        placeholder="اكتب ما استجد في الجلسة، القرارات، الطلبات، وأي معلومات مهمة..."></textarea>
+                </div>
+                <div class="col-md-6">
+                    <label class="cp-label">موعد الجلسة التالية</label>
+                    <input type="date" name="nextSessionDate" class="cp-input" />
+                </div>
+                <div class="col-md-6" style="display:flex;align-items:flex-end;padding-bottom:4px">
+                    <div style="background:#f9f4fc;border-radius:10px;padding:12px 18px;display:flex;align-items:center;gap:10px;width:100%">
+                        <input type="checkbox" name="attendanceConfirmed" id="chkAtt" value="true" style="width:18px;height:18px;accent-color:#6c3483" />
+                        <label for="chkAtt" class="cp-label" style="margin:0;cursor:pointer">
+                            <i class="bi bi-person-check me-1" style="color:#27ae60"></i>
+                            تأكيد حضور الجلسة (يزيد عداد الجلسات +1)
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex;gap:12px;justify-content:flex-end">
+            <a asp-action="Index" class="cp-btn-back">إلغاء</a>
+            <button type="submit" class="cp-btn-save">
+                <i class="bi bi-journal-check me-2"></i>تقديم التقرير وإغلاق الطلب
+            </button>
+        </div>
+    </form>
+</div>

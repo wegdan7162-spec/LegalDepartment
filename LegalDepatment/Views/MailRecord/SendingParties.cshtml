@@ -1,0 +1,105 @@
+@model List<LegalDepatment.Models.Entities.SendingParty>
+@{
+    ViewData["Title"] = "الجهات المرسِلة";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+<div class="container-fluid content-area">
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-arrow-down-circle me-2 text-info"></i>الجهات المرسِلة</h4>
+            <small class="text-muted">الجهات التي ترسل البريد الوارد للشركة</small>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("Index")" class="btn-cancel"><i class="bi bi-arrow-right me-1"></i>البريد</a>
+            <button class="btn-p" data-bs-toggle="modal" data-bs-target="#addModal"><i class="bi bi-plus-lg"></i> إضافة جهة</button>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-3">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-3">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card-box">
+        <table class="legal-tbl">
+            <thead><tr>
+                <th style="width:40px">#</th>
+                <th>اسم الجهة</th>
+                <th>ملاحظات</th>
+                <th class="text-center" style="width:80px">حذف</th>
+            </tr></thead>
+            <tbody>
+                @{ int i = 0; }
+                @foreach (var item in Model)
+                {
+                    i++;
+                    <tr>
+                        <td class="td-num">@i</td>
+                        <td class="fw-semibold">@item.PartyName</td>
+                        <td class="text-muted small">@(item.Notes ?? "—")</td>
+                        <td class="text-center">
+                            <button class="btn-action btn-del"
+                                data-id="@item.Id" data-name="@item.PartyName"
+                                onclick="openDelete(this)" title="حذف">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (!Model.Any()) { <div class="empty-state"><span class="text-muted">لا توجد جهات مرسِلة بعد.</span></div> }
+    </div>
+</div>
+
+<!-- إضافة -->
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header"><h5 class="modal-title">إضافة جهة مرسِلة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <form asp-action="CreateSendingParty" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body row g-3">
+                    <div class="col-12"><label class="form-label fw-semibold">اسم الجهة <span class="text-danger">*</span></label><input type="text" name="partyName" class="form-control-custom" required /></div>
+                    <div class="col-12"><label class="form-label fw-semibold">ملاحظات</label><textarea name="notes" class="form-control-custom" rows="2"></textarea></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button><button type="submit" class="btn-save">حفظ</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- حذف -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header"><h5 class="modal-title text-danger">تأكيد الحذف</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <form asp-action="DeleteSendingParty" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="deleteId" />
+                <div class="modal-body"><p>حذف الجهة: <strong id="deleteName" class="text-danger"></strong>؟</p></div>
+                <div class="modal-footer"><button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button><button type="submit" class="btn-delete">حذف</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function openDelete(b) {
+    document.getElementById("deleteId").value         = b.dataset.id;
+    document.getElementById("deleteName").textContent = b.dataset.name;
+    new bootstrap.Modal(document.getElementById("deleteModal")).show();
+}
+</script>
+}

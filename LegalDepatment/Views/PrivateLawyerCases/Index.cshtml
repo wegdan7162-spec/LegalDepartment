@@ -1,0 +1,545 @@
+@model List<LegalDepatment.Models.Entities.PrivateLawyerCase>
+@{
+    ViewData["Title"] = "ملفات المحامي";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    var lawyer     = ViewBag.Lawyer as LegalDepatment.Models.Entities.PrivateLawyer;
+    var courts     = ViewBag.Courts as Microsoft.AspNetCore.Mvc.Rendering.SelectList;
+    var branches   = ViewBag.Branches as Microsoft.AspNetCore.Mvc.Rendering.SelectList;
+    var members    = ViewBag.Members as Microsoft.AspNetCore.Mvc.Rendering.SelectList;
+    var plaintiffs = ViewBag.Plaintiffs as Microsoft.AspNetCore.Mvc.Rendering.SelectList;
+    var divisions  = ViewBag.Divisions as Microsoft.AspNetCore.Mvc.Rendering.SelectList;
+    string lawyerId = lawyer?.Id.ToString() ?? "";
+
+    string[] statuses = { "محكوم", "مؤجل", "مستأنف", "مغلق", "ملغي" };
+    string[] verdicts = { "لصالح الشركة", "ضد الشركة", "تحت الإجراء" };
+}
+
+<style>
+    /* ─── Hero ─────────────────────────────────── */
+    .plc-hero {
+        background: linear-gradient(135deg,#6c3483 0%,#4a235a 60%,#2c1438 100%);
+        border-radius: 16px; padding: 28px 32px; color:#fff;
+        margin-bottom:24px; display:flex; align-items:center; gap:20px;
+        box-shadow: 0 8px 32px rgba(108,52,131,.35);
+    }
+    .plc-hero-icon { font-size:52px; opacity:.9; }
+    .plc-hero h2   { margin:0; font-size:1.5rem; font-weight:700; }
+    .plc-hero p    { margin:4px 0 0; font-size:.85rem; opacity:.75; }
+    .plc-hero-back { margin-right:auto; }
+    .plc-hero-back a {
+        background:rgba(255,255,255,.15); color:#fff; border-radius:8px;
+        padding:7px 18px; text-decoration:none; font-size:.82rem; display:flex;
+        align-items:center; gap:6px; transition:.2s;
+    }
+    .plc-hero-back a:hover { background:rgba(255,255,255,.28); }
+
+    /* ─── Stats row ─────────────────────────────── */
+    .plc-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; margin-bottom:22px; }
+    .plc-stat {
+        background:#fff; border-radius:12px; padding:16px 18px;
+        box-shadow:0 2px 12px rgba(0,0,0,.07); display:flex;
+        align-items:center; gap:14px; border-right:4px solid var(--clr);
+    }
+    .plc-stat-num  { font-size:1.6rem; font-weight:800; color:var(--clr); line-height:1; }
+    .plc-stat-lbl  { font-size:.75rem; color:#666; margin-top:2px; }
+    .plc-stat-icon { font-size:1.5rem; color:var(--clr); opacity:.7; }
+
+    /* ─── Verdict cards ─────────────────────────── */
+    .plc-verdict-row { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:22px; }
+    .plc-vcard {
+        border-radius:12px; padding:14px 18px; color:#fff; display:flex;
+        align-items:center; gap:12px; box-shadow:0 4px 16px rgba(0,0,0,.12);
+    }
+    .plc-vcard-num { font-size:1.4rem; font-weight:800; line-height:1; }
+    .plc-vcard-lbl { font-size:.75rem; opacity:.85; margin-top:2px; }
+    .plc-vcard-amt { font-size:.7rem; opacity:.7; margin-top:3px; }
+    .vc-for     { background:linear-gradient(135deg,#27ae60,#1e8449); }
+    .vc-against { background:linear-gradient(135deg,#e74c3c,#c0392b); }
+    .vc-pending { background:linear-gradient(135deg,#f39c12,#d68910); }
+
+    /* ─── Filter bar ────────────────────────────── */
+    .plc-filter {
+        background:#fff; border-radius:12px; padding:16px 20px;
+        margin-bottom:18px; box-shadow:0 2px 10px rgba(0,0,0,.06);
+        display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;
+    }
+    .plc-filter .form-group { display:flex; flex-direction:column; gap:4px; }
+    .plc-filter label       { font-size:.75rem; color:#888; }
+    .plc-filter input,
+    .plc-filter select { border:1px solid #e0d6e8; border-radius:8px; padding:7px 12px; font-size:.83rem; outline:none; }
+    .plc-filter input:focus,
+    .plc-filter select:focus { border-color:#6c3483; box-shadow:0 0 0 3px rgba(108,52,131,.12); }
+    .btn-filter { background:#6c3483; color:#fff; border:none; border-radius:8px; padding:8px 20px; font-size:.83rem; cursor:pointer; }
+    .btn-reset  { background:#f5f0f9; color:#6c3483; border:none; border-radius:8px; padding:8px 16px; font-size:.83rem; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:5px; }
+
+    /* ─── Table ─────────────────────────────────── */
+    .plc-card { background:#fff; border-radius:14px; box-shadow:0 2px 14px rgba(0,0,0,.07); overflow:hidden; }
+    .plc-table-head { display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid #f0e8f5; }
+    .plc-table-head h6 { margin:0; font-weight:700; color:#6c3483; display:flex; align-items:center; gap:8px; }
+    .btn-add-case { background:linear-gradient(135deg,#6c3483,#9b59b6); color:#fff; border:none; border-radius:8px; padding:8px 20px; font-size:.83rem; cursor:pointer; display:flex; align-items:center; gap:6px; }
+    table.plc-tbl { width:100%; border-collapse:collapse; font-size:.83rem; }
+    table.plc-tbl thead tr { background:#f9f4fc; }
+    table.plc-tbl thead th { padding:12px 14px; font-weight:600; color:#6c3483; font-size:.78rem; text-transform:uppercase; letter-spacing:.5px; border-bottom:2px solid #ede0f5; white-space:nowrap; }
+    table.plc-tbl tbody tr { border-bottom:1px solid #f5f0f9; transition:.15s; }
+    table.plc-tbl tbody tr:hover { background:#fdf8ff; }
+    table.plc-tbl tbody td { padding:12px 14px; vertical-align:middle; }
+    .tbl-num { color:#aaa; font-size:.75rem; }
+
+    /* ─── Badges ────────────────────────────────── */
+    .badge-status, .badge-verdict { border-radius:20px; padding:4px 12px; font-size:.73rem; font-weight:600; display:inline-flex; align-items:center; gap:4px; }
+    .s-hukm    { background:#d5f5e3; color:#1e8449; }
+    .s-muajjal { background:#fef9e7; color:#d68910; }
+    .s-musta   { background:#eaf3fb; color:#2471a3; }
+    .s-mghloq  { background:#f2f3f4; color:#5d6d7e; }
+    .s-mulghi  { background:#fdedec; color:#c0392b; }
+    .v-for     { background:#d5f5e3; color:#1e8449; }
+    .v-against { background:#fdedec; color:#c0392b; }
+    .v-pending { background:#fef9e7; color:#d68910; }
+
+    /* ─── Action buttons ────────────────────────── */
+    .btn-tbl { width:30px; height:30px; border-radius:6px; border:none; display:inline-flex; align-items:center; justify-content:center; font-size:.85rem; cursor:pointer; transition:.15s; }
+    .btn-tbl-edit { background:#eaf3fb; color:#2471a3; }
+    .btn-tbl-edit:hover { background:#2471a3; color:#fff; }
+    .btn-tbl-del  { background:#fdedec; color:#c0392b; }
+    .btn-tbl-del:hover { background:#c0392b; color:#fff; }
+
+    /* ─── Modal ─────────────────────────────────── */
+    .modal-custom .modal-content { border-radius:16px; border:none; box-shadow:0 16px 48px rgba(0,0,0,.18); }
+    .modal-custom .modal-header  { background:linear-gradient(135deg,#6c3483,#9b59b6); color:#fff; border-radius:16px 16px 0 0; }
+    .modal-custom .modal-header .btn-close { filter:invert(1); }
+    .modal-custom .modal-title   { font-weight:700; }
+    .form-label-plc { font-weight:600; font-size:.82rem; color:#555; margin-bottom:4px; display:block; }
+    .form-ctrl-plc  { width:100%; border:1px solid #ddd; border-radius:8px; padding:9px 12px; font-size:.85rem; outline:none; transition:.2s; }
+    .form-ctrl-plc:focus { border-color:#6c3483; box-shadow:0 0 0 3px rgba(108,52,131,.12); }
+    .btn-modal-save   { background:linear-gradient(135deg,#6c3483,#9b59b6); color:#fff; border:none; border-radius:8px; padding:10px 28px; font-weight:600; cursor:pointer; }
+    .btn-modal-cancel { background:#f5f0f9; color:#6c3483; border:none; border-radius:8px; padding:10px 22px; cursor:pointer; }
+    .btn-modal-del    { background:linear-gradient(135deg,#e74c3c,#c0392b); color:#fff; border:none; border-radius:8px; padding:10px 28px; font-weight:600; cursor:pointer; }
+    .empty-case { text-align:center; padding:48px; color:#aaa; }
+    .amount-cell { font-weight:600; color:#6c3483; direction:ltr; unicode-bidi:isolate; }
+</style>
+
+<div class="container-fluid content-area">
+
+    @* ── Hero ─────────────────────────────────────────────── *@
+    <div class="plc-hero">
+        <div class="plc-hero-icon"><i class="bi bi-folder2-open"></i></div>
+        <div>
+            <h2>ملفات المحامي: @lawyer?.LawyerName</h2>
+            <p>بيانات الملفات القانونية المحالة — عرض شامل ومفصّل</p>
+        </div>
+        <div class="plc-hero-back">
+            <a asp-controller="PrivateLawyer" asp-action="Index">
+                <i class="bi bi-arrow-right"></i> العودة للمحامين
+            </a>
+        </div>
+    </div>
+
+    @* ── Alerts ───────────────────────────────────────────── *@
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @* ── Stats row ────────────────────────────────────────── *@
+    <div class="plc-stats">
+        <div class="plc-stat" style="--clr:#6c3483">
+            <div><div class="plc-stat-num">@ViewBag.TotalAll</div><div class="plc-stat-lbl">إجمالي الملفات</div></div>
+            <i class="bi bi-folder-fill plc-stat-icon"></i>
+        </div>
+        <div class="plc-stat" style="--clr:#27ae60">
+            <div><div class="plc-stat-num">@ViewBag.Completed</div><div class="plc-stat-lbl">محكوم</div></div>
+            <i class="bi bi-check-circle-fill plc-stat-icon"></i>
+        </div>
+        <div class="plc-stat" style="--clr:#f39c12">
+            <div><div class="plc-stat-num">@ViewBag.InProgress</div><div class="plc-stat-lbl">تحت الانجاز</div></div>
+            <i class="bi bi-hourglass-split plc-stat-icon"></i>
+        </div>
+        <div class="plc-stat" style="--clr:#7f8c8d">
+            <div><div class="plc-stat-num">@ViewBag.Closed</div><div class="plc-stat-lbl">مغلقة / ملغاة</div></div>
+            <i class="bi bi-x-circle-fill plc-stat-icon"></i>
+        </div>
+    </div>
+
+    @* ── Verdict summary cards ────────────────────────────── *@
+    <div class="plc-verdict-row">
+        <div class="plc-vcard vc-for">
+            <i class="bi bi-trophy-fill" style="font-size:2rem;opacity:.8"></i>
+            <div>
+                <div class="plc-vcard-num">@ViewBag.ForCompany</div>
+                <div class="plc-vcard-lbl">لصالح الشركة</div>
+                <div class="plc-vcard-amt">@(((decimal)ViewBag.TotalJudgmentFor).ToString("N3")) د.ل</div>
+            </div>
+        </div>
+        <div class="plc-vcard vc-against">
+            <i class="bi bi-shield-x" style="font-size:2rem;opacity:.8"></i>
+            <div>
+                <div class="plc-vcard-num">@ViewBag.AgainstCompany</div>
+                <div class="plc-vcard-lbl">ضد الشركة</div>
+                <div class="plc-vcard-amt">@(((decimal)ViewBag.TotalJudgmentAgainst).ToString("N3")) د.ل</div>
+            </div>
+        </div>
+        <div class="plc-vcard vc-pending">
+            <i class="bi bi-clock-history" style="font-size:2rem;opacity:.8"></i>
+            <div>
+                <div class="plc-vcard-num">@((int)ViewBag.TotalAll - (int)ViewBag.ForCompany - (int)ViewBag.AgainstCompany)</div>
+                <div class="plc-vcard-lbl">تحت الإجراء</div>
+                <div class="plc-vcard-amt">قيد المعالجة</div>
+            </div>
+        </div>
+    </div>
+
+    @* ── Filter bar ───────────────────────────────────────── *@
+    <form method="get" class="plc-filter">
+        <input type="hidden" name="lawyerId" value="@lawyerId" />
+        <div class="form-group" style="flex:1;min-width:180px">
+            <label>بحث (رقم ملف أو مدعي)</label>
+            <input type="text" name="search" value="@ViewBag.Search" placeholder="ابحث هنا..." />
+        </div>
+        <div class="form-group">
+            <label>حالة الملف</label>
+            <select name="status">
+                <option value="">الكل</option>
+                @foreach (var s in statuses)
+                {
+                    if (ViewBag.Status == s)
+                    { <option value="@s" selected>@s</option> }
+                    else
+                    { <option value="@s">@s</option> }
+                }
+            </select>
+        </div>
+        <div class="form-group">
+            <label>نوع الحكم</label>
+            <select name="verdict">
+                <option value="">الكل</option>
+                @foreach (var v in verdicts)
+                {
+                    if (ViewBag.Verdict == v)
+                    { <option value="@v" selected>@v</option> }
+                    else
+                    { <option value="@v">@v</option> }
+                }
+            </select>
+        </div>
+        <div class="form-group">
+            <label>&nbsp;</label>
+            <div style="display:flex;gap:8px">
+                <button type="submit" class="btn-filter"><i class="bi bi-search me-1"></i>بحث</button>
+                <a href="@Url.Action("Index","PrivateLawyerCases",new{lawyerId})" class="btn-reset"><i class="bi bi-x"></i>مسح</a>
+            </div>
+        </div>
+    </form>
+
+    @* ── Table card ───────────────────────────────────────── *@
+    <div class="plc-card">
+        <div class="plc-table-head">
+            <h6><i class="bi bi-table"></i> قائمة الملفات (@Model.Count)</h6>
+            <button class="btn-add-case" onclick="openAdd()">
+                <i class="bi bi-plus-lg"></i> إضافة ملف
+            </button>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="empty-case">
+                <i class="bi bi-folder-x" style="font-size:3rem;display:block;margin-bottom:12px;color:#c9a8e0"></i>
+                لا توجد ملفات محالة لهذا المحامي حتى الآن.
+            </div>
+        }
+        else
+        {
+            <div style="overflow-x:auto">
+            <table class="plc-tbl">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>رقم الملف</th>
+                        <th>المدعي</th>
+                        <th>الدائرة</th>
+                        <th>الفرع</th>
+                        <th>العضو القانوني</th>
+                        <th>المحكمة</th>
+                        <th>تاريخ الإحالة</th>
+                        <th>حالة الملف</th>
+                        <th>نوع الحكم</th>
+                        <th>قيمة الحكم</th>
+                        <th>تاريخ الحكم</th>
+                        <th class="text-center">إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{ int i = 0; }
+                    @foreach (var c in Model)
+                    {
+                        i++;
+                        <tr>
+                            <td class="tbl-num">@i</td>
+                            <td class="fw-semibold">@c.ClaimNumber</td>
+                            <td>@(c.PlaintiffName ?? "—")</td>
+                            <td>@(c.Division ?? "—")</td>
+                            <td>@(c.Branch?.BranchName ?? "—")</td>
+                            <td>@(c.LegalMember?.MemberName ?? "—")</td>
+                            <td>@(c.Court?.CourtName ?? "—")</td>
+                            <td>@c.ReferralDate.ToString("yyyy/MM/dd")</td>
+                            <td>
+                                @{
+                                    string sc = c.CaseStatus switch {
+                                        "محكوم"   => "s-hukm",
+                                        "مؤجل"    => "s-muajjal",
+                                        "مستأنف"  => "s-musta",
+                                        "مغلق"    => "s-mghloq",
+                                        "ملغي"    => "s-mulghi",
+                                        _         => "s-muajjal"
+                                    };
+                                    string si = c.CaseStatus switch {
+                                        "محكوم"   => "bi-gavel",
+                                        "مؤجل"    => "bi-clock",
+                                        "مستأنف"  => "bi-arrow-up-circle",
+                                        "مغلق"    => "bi-lock-fill",
+                                        "ملغي"    => "bi-x-circle",
+                                        _         => "bi-question-circle"
+                                    };
+                                }
+                                <span class="badge-status @sc"><i class="bi @si"></i>@(c.CaseStatus ?? "—")</span>
+                            </td>
+                            <td>
+                                @{
+                                    string vc = c.VerdictType switch {
+                                        "لصالح الشركة" => "v-for",
+                                        "ضد الشركة"    => "v-against",
+                                        "تحت الإجراء"  => "v-pending",
+                                        _              => "v-pending"
+                                    };
+                                }
+                                <span class="badge-verdict @vc">@(c.VerdictType ?? "—")</span>
+                            </td>
+                            <td class="amount-cell">
+                                @if (c.JudgmentAmount.HasValue)
+                                { <span>@c.JudgmentAmount.Value.ToString("N3") د.ل</span> }
+                                else { <span class="text-muted">—</span> }
+                            </td>
+                            <td>@(c.JudgmentDate?.ToString("yyyy/MM/dd") ?? "—")</td>
+                            <td class="text-center" style="white-space:nowrap">
+                                <button class="btn-tbl btn-tbl-edit"
+                                    data-id="@c.Id"
+                                    data-claim="@c.ClaimNumber"
+                                    data-plaintiff="@c.PlaintiffName"
+                                    data-defendant="@c.Defendant"
+                                    data-division="@c.Division"
+                                    data-court="@c.CourtId"
+                                    data-branch="@c.BranchId"
+                                    data-member="@c.LegalMemberId"
+                                    data-date="@c.ReferralDate.ToString("yyyy-MM-dd")"
+                                    data-status="@c.CaseStatus"
+                                    data-verdict="@c.VerdictType"
+                                    data-amount="@c.JudgmentAmount"
+                                    data-jdate="@(c.JudgmentDate?.ToString("yyyy-MM-dd") ?? "")"
+                                    data-notes="@c.Notes"
+                                    onclick="openEdit(this)" title="تعديل">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+                                <button class="btn-tbl btn-tbl-del"
+                                    data-id="@c.Id"
+                                    data-claim="@c.ClaimNumber"
+                                    onclick="openDelete(this)" title="حذف">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            </div>
+        }
+    </div>
+</div>
+
+@* ══════════════════════════════════════════════════════════
+   Modal: إضافة / تعديل
+══════════════════════════════════════════════════════════ *@
+<div class="modal fade modal-custom" id="caseModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="caseModalTitle"><i class="bi bi-folder-plus me-2"></i>إضافة ملف</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-controller="PrivateLawyerCases" asp-action="Save" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" id="fId" />
+                <input type="hidden" name="PrivateLawyerId" value="@lawyerId" />
+                <div class="modal-body row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label-plc">رقم الملف <span class="text-danger">*</span></label>
+                        <input type="text" name="ClaimNumber" id="fClaim" class="form-ctrl-plc" required placeholder="مثال: 1/2025" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label-plc">اسم المدعي</label>
+                        <select name="PlaintiffName" id="fPlaintiff" class="form-ctrl-plc">
+                            <option value="">-- اختر --</option>
+                            @if (plaintiffs != null)
+                            { @foreach (var opt in plaintiffs) { <option value="@opt.Value">@opt.Text</option> } }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label-plc">الدائرة</label>
+                        <select name="Division" id="fDivision" class="form-ctrl-plc">
+                            <option value="">-- اختر --</option>
+                            @if (divisions != null)
+                            { @foreach (var opt in divisions) { <option value="@opt.Value">@opt.Text</option> } }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label-plc">الفرع</label>
+                        <select name="BranchId" id="fBranch" class="form-ctrl-plc">
+                            <option value="">-- اختر --</option>
+                            @if (branches != null)
+                            { @foreach (var opt in branches) { <option value="@opt.Value">@opt.Text</option> } }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label-plc">العضو القانوني الذي كان عنده الملف</label>
+                        <select name="LegalMemberId" id="fMember" class="form-ctrl-plc">
+                            <option value="">-- اختر --</option>
+                            @if (members != null)
+                            { @foreach (var opt in members) { <option value="@opt.Value">@opt.Text</option> } }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label-plc">المحكمة</label>
+                        <select name="CourtId" id="fCourt" class="form-ctrl-plc">
+                            <option value="">-- اختر --</option>
+                            @if (courts != null)
+                            { @foreach (var opt in courts) { <option value="@opt.Value">@opt.Text</option> } }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label-plc">تاريخ إحالة الملف للمحامي</label>
+                        <input type="date" name="ReferralDate" id="fDate" class="form-ctrl-plc" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label-plc">حالة الملف</label>
+                        <select name="CaseStatus" id="fStatus" class="form-ctrl-plc">
+                            <option value="">-- اختر --</option>
+                            @foreach (var s in statuses)
+                            {
+                                <option value="@s">@s</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label-plc">نوع الحكم</label>
+                        <select name="VerdictType" id="fVerdict" class="form-ctrl-plc">
+                            <option value="">-- اختر --</option>
+                            @foreach (var v in verdicts)
+                            {
+                                <option value="@v">@v</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label-plc">قيمة الحكم (د.ل)</label>
+                        <input type="number" name="JudgmentAmount" id="fAmount" class="form-ctrl-plc" step="0.001" min="0" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label-plc">تاريخ الحكم</label>
+                        <input type="date" name="JudgmentDate" id="fJDate" class="form-ctrl-plc" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label-plc">المدعى عليه</label>
+                        <input type="text" name="Defendant" id="fDefendant" class="form-ctrl-plc" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label-plc">ملاحظات</label>
+                        <input type="text" name="Notes" id="fNotes" class="form-ctrl-plc" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-modal-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-modal-save"><i class="bi bi-check-lg me-1"></i>حفظ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@* ── Delete modal ─────────────────────────────────────────── *@
+<div class="modal fade modal-custom" id="delModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background:linear-gradient(135deg,#e74c3c,#c0392b)">
+                <h5 class="modal-title text-white"><i class="bi bi-trash3 me-2"></i>تأكيد الحذف</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-controller="PrivateLawyerCases" asp-action="Delete" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="dId" />
+                <input type="hidden" name="lawyerId" value="@lawyerId" />
+                <div class="modal-body">
+                    <p>هل تريد حذف الملف: <strong id="dClaim" class="text-danger"></strong>؟</p>
+                    <small class="text-muted">لا يمكن التراجع عن هذا الإجراء.</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-modal-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-modal-del"><i class="bi bi-trash3 me-1"></i>حذف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function openAdd() {
+    document.getElementById("caseModalTitle").innerHTML = '<i class="bi bi-folder-plus me-2"></i>إضافة ملف';
+    document.getElementById("fId").value        = "";
+    document.getElementById("fClaim").value     = "";
+    document.getElementById("fPlaintiff").value = "";
+    document.getElementById("fDivision").value  = "";
+    document.getElementById("fBranch").value    = "";
+    document.getElementById("fMember").value    = "";
+    document.getElementById("fDefendant").value = "";
+    document.getElementById("fCourt").value     = "";
+    document.getElementById("fDate").value      = "@DateTime.Today.ToString("yyyy-MM-dd")";
+    document.getElementById("fStatus").value    = "";
+    document.getElementById("fVerdict").value   = "";
+    document.getElementById("fAmount").value    = "";
+    document.getElementById("fJDate").value     = "";
+    document.getElementById("fNotes").value     = "";
+    new bootstrap.Modal(document.getElementById("caseModal")).show();
+}
+function openEdit(b) {
+    document.getElementById("caseModalTitle").innerHTML = '<i class="bi bi-pencil-square me-2"></i>تعديل الملف';
+    document.getElementById("fId").value        = b.dataset.id;
+    document.getElementById("fClaim").value     = b.dataset.claim     || "";
+    document.getElementById("fPlaintiff").value = b.dataset.plaintiff || "";
+    document.getElementById("fDivision").value  = b.dataset.division  || "";
+    document.getElementById("fBranch").value    = b.dataset.branch    || "";
+    document.getElementById("fMember").value    = b.dataset.member    || "";
+    document.getElementById("fDefendant").value = b.dataset.defendant || "";
+    document.getElementById("fCourt").value     = b.dataset.court     || "";
+    document.getElementById("fDate").value      = b.dataset.date      || "";
+    document.getElementById("fStatus").value    = b.dataset.status    || "";
+    document.getElementById("fVerdict").value   = b.dataset.verdict   || "";
+    document.getElementById("fAmount").value    = b.dataset.amount    || "";
+    document.getElementById("fJDate").value     = b.dataset.jdate     || "";
+    document.getElementById("fNotes").value     = b.dataset.notes     || "";
+    new bootstrap.Modal(document.getElementById("caseModal")).show();
+}
+function openDelete(b) {
+    document.getElementById("dId").value             = b.dataset.id;
+    document.getElementById("dClaim").textContent    = b.dataset.claim;
+    new bootstrap.Modal(document.getElementById("delModal")).show();
+}
+</script>
+}

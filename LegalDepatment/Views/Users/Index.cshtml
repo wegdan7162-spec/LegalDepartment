@@ -1,0 +1,244 @@
+@model IEnumerable<LegalDepatment.Models.Entities.ApplicationUser>
+@inject Microsoft.AspNetCore.Identity.UserManager<LegalDepatment.Models.Entities.ApplicationUser> _userManager
+@using LegalDepatment.Models.Entities
+@using LegalDepatment.Classes
+
+@{
+    ViewData["Title"] = "إدارة المستخدمين";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<div class="container-fluid content-area">
+
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-people me-2"></i>إدارة المستخدمين</h4>
+            <small class="text-muted">إجمالي المستخدمين: <strong>@ViewBag.AllUsers</strong></small>
+        </div>
+        <a asp-action="CreateUser" class="btn-p">
+            <i class="bi bi-plus-lg"></i> إضافة مستخدم
+        </a>
+    </div>
+
+    <!-- Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <a asp-action="Index" class="text-decoration-none">
+                <div class="stat-mini @(string.IsNullOrEmpty(ViewBag.UserList as string) ? "stat-active" : "")">
+                    <i class="bi bi-people"></i>
+                    <div><span class="stat-num">@ViewBag.AllUsers</span><br/><small>الكل</small></div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-3">
+            <a asp-action="Index" asp-route-userList="Confirmed" class="text-decoration-none">
+                <div class="stat-mini @(ViewBag.UserList == "Confirmed" ? "stat-active" : "")">
+                    <i class="bi bi-check2-circle text-success"></i>
+                    <div><span class="stat-num">@ViewBag.Confirmed</span><br/><small>مفعّلون</small></div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-3">
+            <a asp-action="Index" asp-route-userList="Unconfirmed" class="text-decoration-none">
+                <div class="stat-mini @(ViewBag.UserList == "Unconfirmed" ? "stat-active" : "")">
+                    <i class="bi bi-exclamation-circle text-warning"></i>
+                    <div><span class="stat-num">@ViewBag.Unconfirmed</span><br/><small>غير مفعّلين</small></div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-3">
+            <a asp-action="Index" asp-route-userList="Locked" class="text-decoration-none">
+                <div class="stat-mini @(ViewBag.UserList == "Locked" ? "stat-active" : "")">
+                    <i class="bi bi-lock-fill text-danger"></i>
+                    <div><span class="stat-num">@ViewBag.Locked</span><br/><small>موقوفون</small></div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@Html.Raw(TempData["SuccessMessage"])
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["WarningMessage"] != null)
+    {
+        <div class="alert alert-warning alert-dismissible fade show mb-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@Html.Raw(TempData["WarningMessage"])
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+            <i class="bi bi-x-circle-fill me-2"></i>@Html.Raw(TempData["ErrorMessage"])
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card-box">
+        <table class="legal-tbl" id="usersTable">
+            <thead>
+                <tr>
+                    <th style="width:45px">#</th>
+                    <th>الاسم الكامل</th>
+                    <th>البريد الإلكتروني</th>
+                    <th>الوظيفة</th>
+                    <th>رقم الهاتف</th>
+                    <th>الدور</th>
+                    <th>الحالة</th>
+                    <th class="text-center" style="width:110px">إجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int i = 0; }
+                @foreach (var user in Model)
+                {
+                    i++;
+                    var roles = await _userManager.GetRolesAsync(user);
+                    bool isLocked = user.LockoutEnd.HasValue && user.LockoutEnd.Value > DateTimeOffset.UtcNow;
+                    <tr>
+                        <td class="td-num">@i</td>
+                        <td class="fw-semibold">@(user.FullName ?? "—")</td>
+                        <td class="text-muted small">@user.Email</td>
+                        <td>
+                            @if (user.JobTitle.HasValue)
+                            {
+                                <span class="badge-job">@user.JobTitleDisplay</span>
+                            }
+                            else { <span class="text-muted small">—</span> }
+                        </td>
+                        <td class="small">@(user.PhoneNumber ?? "—")</td>
+                        <td>
+                            @foreach (var r in roles)
+                            {
+                                var roleColor = AppRoles.GetColor(r);
+                                var roleIcon  = AppRoles.GetIcon(r);
+                                var roleAr    = AppRoles.GetArabic(r);
+                                <span class="badge-role-colored"
+                                      style="background:@(roleColor)22;color:@roleColor;border-color:@(roleColor)55">
+                                    <i class="bi @roleIcon me-1" style="font-size:10px"></i>@roleAr
+                                </span>
+                            }
+                        </td>
+                        <td>
+                            @if (!user.EmailConfirmed)
+                            {
+                                <span class="status-badge status-warn">غير مفعّل</span>
+                            }
+                            else if (isLocked)
+                            {
+                                <span class="status-badge status-danger">موقوف</span>
+                            }
+                            else
+                            {
+                                <span class="status-badge status-ok">نشط</span>
+                            }
+                        </td>
+                        <td class="text-center">
+                            <a asp-action="EditUser" asp-route-id="@user.Id"
+                               class="btn-action btn-edit" title="تعديل">
+                                <i class="bi bi-pencil-square"></i>
+                            </a>
+                            <button class="btn-action btn-del"
+                                    data-id="@user.Id" data-name="@(user.FullName ?? user.Email)"
+                                    onclick="openDelete(this)" title="حذف">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (!Model.Any())
+        {
+            <div class="empty-state">
+                <i class="bi bi-people fs-1 text-muted d-block mb-2"></i>
+                <span class="text-muted">لا يوجد مستخدمون مضافون بعد.</span>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger"><i class="bi bi-trash3 me-2"></i>تأكيد الحذف</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="DeleteUser" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="deleteId" />
+                <div class="modal-body">
+                    <p>هل أنت متأكد من حذف المستخدم: <strong id="deleteName" class="text-danger"></strong>؟</p>
+                    <small class="text-muted">لا يمكن التراجع عن هذا الإجراء.</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-delete"><i class="bi bi-trash3 me-1"></i>حذف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+<style>
+.stat-mini {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: .2s;
+    color: var(--body-c);
+}
+.stat-mini:hover, .stat-mini.stat-active {
+    border-color: var(--o400);
+    background: var(--accent-l);
+    box-shadow: 0 2px 10px rgba(74,101,40,.12);
+}
+.stat-mini i { font-size: 28px; color: var(--o400); }
+.stat-num { font-size: 22px; font-weight: 700; color: var(--accent); }
+.badge-job {
+    background: var(--accent-l);
+    color: var(--accent);
+    border: 1px solid var(--o200);
+    border-radius: 20px;
+    padding: 2px 10px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.badge-role-colored {
+    border: 1px solid;
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    margin: 1px;
+    white-space: nowrap;
+}
+.status-badge { border-radius: 20px; padding: 3px 12px; font-size: 12px; font-weight: 600; }
+.status-ok     { background: rgba(39,174,96,.12);  color: #1a6e38; border: 1px solid rgba(39,174,96,.25); }
+.status-warn   { background: rgba(230,126,34,.12); color: #8a4800; border: 1px solid rgba(230,126,34,.25); }
+.status-danger { background: rgba(192,57,43,.12);  color: #7a1a10; border: 1px solid rgba(192,57,43,.25); }
+</style>
+}
+
+@section Scripts {
+<script>
+function openDelete(btn) {
+    document.getElementById('deleteId').value = btn.dataset.id;
+    document.getElementById('deleteName').textContent = btn.dataset.name;
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+</script>
+}

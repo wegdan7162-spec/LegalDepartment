@@ -1,0 +1,198 @@
+@model List<LegalDepatment.Models.Entities.PrivateLawyer>
+@using LegalDepatment.ViewModels
+@{
+    ViewData["Title"] = "المحامون الخواص";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    var stats = ViewBag.CaseStats as Dictionary<Guid, LegalDepatment.Controllers.PrivateLawyerStats>;
+}
+<div class="container-fluid content-area">
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-briefcase me-2"></i>المحامون الخواص</h4>
+            <small class="text-muted">الإجمالي: <strong>@Model.Count</strong></small>
+        </div>
+        <button class="btn-p" data-bs-toggle="modal" data-bs-target="#addModal">
+            <i class="bi bi-plus-lg"></i> إضافة
+        </button>
+    </div>
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    <div class="card-box">
+        <table class="legal-tbl">
+            <thead><tr>
+                <th style="width:40px">#</th>
+                <th>اسم المحامي</th>
+                <th>الهاتف</th>
+                <th>التخصص</th>
+                <th>رقم الترخيص</th>
+                <th colspan="4" class="text-center" style="background:rgba(108,52,131,.06);color:#6c3483;font-size:12px">
+                    بيانات الملفات المحالة
+                </th>
+                <th class="text-center" style="width:160px">إجراءات</th>
+            </tr>
+            <tr style="background:rgba(108,52,131,.04);font-size:11px;color:#888">
+                <th colspan="5"></th>
+                <th class="text-center" style="color:#2980b9">المحالة</th>
+                <th class="text-center" style="color:#27ae60">المنجزة</th>
+                <th class="text-center" style="color:#e67e22">تحت الانجاز</th>
+                <th class="text-center" style="color:#7f8c8d">المغلقة</th>
+                <th></th>
+            </tr></thead>
+            <tbody>
+                @{ int i = 0; }
+                @foreach (var item in Model)
+                {
+                    i++;
+                    int total = 0, completed = 0, inProgress = 0, closed = 0;
+                    if (stats != null && stats.TryGetValue(item.Id, out var st))
+                    {
+                        total      = st.Total;
+                        completed  = st.Completed;
+                        inProgress = st.InProgress;
+                        closed     = st.Closed;
+                    }
+                    <tr>
+                        <td class="td-num">@i</td>
+                        <td class="fw-semibold">
+                            <a href="@Url.Action("Index","PrivateLawyerCases",new{lawyerId=item.Id})"
+                               style="color:#6c3483;text-decoration:none" title="عرض الملفات المحالة">
+                                @item.LawyerName <i class="bi bi-box-arrow-up-left" style="font-size:10px;opacity:.6"></i>
+                            </a>
+                        </td>
+                        <td>@(item.Phone ?? "—")</td>
+                        <td>@(item.Specialization ?? "—")</td>
+                        <td>@(item.LicenseNumber ?? "—")</td>
+                        <td class="text-center fw-bold">
+                            <a href="@Url.Action("Index","PrivateLawyerCases",new{lawyerId=item.Id})"
+                               style="color:#2980b9;text-decoration:none" title="كل الملفات المحالة">@total</a>
+                        </td>
+                        <td class="text-center fw-bold">
+                            <a href="@Url.Action("Index","PrivateLawyerCases",new{lawyerId=item.Id,g="done"})"
+                               style="color:#27ae60;text-decoration:none" title="الملفات المنجزة">@completed</a>
+                        </td>
+                        <td class="text-center fw-bold">
+                            <a href="@Url.Action("Index","PrivateLawyerCases",new{lawyerId=item.Id,g="progress"})"
+                               style="color:#e67e22;text-decoration:none" title="الملفات تحت الانجاز">@inProgress</a>
+                        </td>
+                        <td class="text-center fw-bold">
+                            <a href="@Url.Action("Index","PrivateLawyerCases",new{lawyerId=item.Id,g="closed"})"
+                               style="color:#7f8c8d;text-decoration:none" title="الملفات المغلقة">@closed</a>
+                        </td>
+                        <td class="text-center">
+                            <a asp-controller="PrivateLawyerCases" asp-action="Index"
+                               asp-route-lawyerId="@item.Id"
+                               class="btn-action" style="color:#6c3483;background:rgba(108,52,131,.1)"
+                               title="عرض الملفات المحالة">
+                                <i class="bi bi-folder2-open"></i>
+                            </a>
+                            <button class="btn-action btn-edit"
+                                data-id="@item.Id" data-name="@item.LawyerName"
+                                data-phone="@item.Phone" data-spec="@item.Specialization"
+                                data-license="@item.LicenseNumber" data-notes="@item.Notes"
+                                onclick="openEdit(this)" title="تعديل"><i class="bi bi-pencil-square"></i></button>
+                            <button class="btn-action btn-del"
+                                data-id="@item.Id" data-name="@item.LawyerName"
+                                onclick="openDelete(this)" title="حذف"><i class="bi bi-trash3"></i></button>
+                            <button class="btn-action btn-att" onclick="toggleAtt('@item.Id')" title="المرفقات"><i class="bi bi-paperclip"></i></button>
+                        </td>
+                    </tr>
+                    <tr class="att-row d-none" id="att-row-@item.Id">
+                        <td colspan="10" class="p-3">
+                            <partial name="Partial/_Attachments" model='new AttachmentVM { EntityType="PrivateLawyer", EntityId=item.Id }' />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (!Model.Any()) {
+            <div class="empty-state"><i class="bi bi-briefcase fs-1 text-muted d-block mb-2"></i><span class="text-muted">لا توجد بيانات.</span></div>
+        }
+    </div>
+</div>
+
+<!-- Add Modal -->
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content modal-custom">
+            <div class="modal-header"><h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>إضافة محامي خاص</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body row g-3">
+                    <div class="col-md-6"><label class="form-label fw-semibold">اسم المحامي <span class="text-danger">*</span></label><input type="text" name="lawyerName" class="form-control-custom" required /></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">الهاتف</label><input type="text" name="phone" class="form-control-custom" /></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">التخصص</label><input type="text" name="specialization" class="form-control-custom" /></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">رقم الترخيص</label><input type="text" name="licenseNumber" class="form-control-custom" /></div>
+                    <div class="col-12"><label class="form-label fw-semibold">ملاحظات</label><textarea name="notes" class="form-control-custom" rows="2"></textarea></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button><button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content modal-custom">
+            <div class="modal-header"><h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>تعديل المحامي</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <form asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="editId" />
+                <div class="modal-body row g-3">
+                    <div class="col-md-6"><label class="form-label fw-semibold">اسم المحامي <span class="text-danger">*</span></label><input type="text" name="lawyerName" id="editName" class="form-control-custom" required /></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">الهاتف</label><input type="text" name="phone" id="editPhone" class="form-control-custom" /></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">التخصص</label><input type="text" name="specialization" id="editSpec" class="form-control-custom" /></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">رقم الترخيص</label><input type="text" name="licenseNumber" id="editLicense" class="form-control-custom" /></div>
+                    <div class="col-12"><label class="form-label fw-semibold">ملاحظات</label><textarea name="notes" id="editNotes" class="form-control-custom" rows="2"></textarea></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button><button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ التعديل</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header"><h5 class="modal-title text-danger"><i class="bi bi-trash3 me-2"></i>تأكيد الحذف</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <form asp-action="Delete" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="deleteId" />
+                <div class="modal-body"><p>هل تريد حذف: <strong id="deleteName" class="text-danger"></strong>؟</p><small class="text-muted">لا يمكن التراجع.</small></div>
+                <div class="modal-footer"><button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button><button type="submit" class="btn-delete"><i class="bi bi-trash3 me-1"></i>حذف</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+function openEdit(b) {
+    document.getElementById("editId").value      = b.dataset.id;
+    document.getElementById("editName").value    = b.dataset.name;
+    document.getElementById("editPhone").value   = b.dataset.phone   || "";
+    document.getElementById("editSpec").value    = b.dataset.spec    || "";
+    document.getElementById("editLicense").value = b.dataset.license || "";
+    document.getElementById("editNotes").value   = b.dataset.notes   || "";
+    new bootstrap.Modal(document.getElementById("editModal")).show();
+}
+function openDelete(b) {
+    document.getElementById("deleteId").value         = b.dataset.id;
+    document.getElementById("deleteName").textContent = b.dataset.name;
+    new bootstrap.Modal(document.getElementById("deleteModal")).show();
+}
+function toggleAtt(id) { document.getElementById("att-row-"+id).classList.toggle("d-none"); }
+</script>
+}

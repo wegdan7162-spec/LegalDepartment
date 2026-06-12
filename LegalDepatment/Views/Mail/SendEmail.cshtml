@@ -1,0 +1,250 @@
+@model LegalDepatment.ViewModels.EmailVM
+
+@{
+    ViewData["Title"] = "إرسال بريد إلكتروني";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<div class="container-fluid content-area">
+
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-envelope me-2"></i>إرسال بريد إلكتروني</h4>
+        </div>
+        <a asp-action="EmailSettings" class="btn-p" style="background:var(--o700)">
+            <i class="bi bi-gear me-1"></i> الإعدادات
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+            <i class="bi bi-check-circle me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+            <i class="bi bi-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (ViewBag.errorMessage != null)
+    {
+        <div class="alert alert-danger mb-3">
+            <i class="bi bi-exclamation-circle me-2"></i>@ViewBag.errorMessage
+        </div>
+    }
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+            <div class="em-card">
+
+                <!-- رأس الكرت -->
+                <div class="em-hero">
+                    <div class="em-hero-avatar"><i class="bi bi-envelope-paper-fill"></i></div>
+                    <div>
+                        <div class="em-hero-title">رسالة جديدة</div>
+                        <div class="em-hero-sub">
+                            من: <span dir="ltr">@Model.MailSettings?.UserName</span>
+                        </div>
+                    </div>
+                    <i class="bi bi-send em-hero-bg"></i>
+                </div>
+
+                <form asp-action="SendEmail" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+
+                    <div class="em-body">
+
+                        <!-- إلى -->
+                        <div class="em-field">
+                            <label class="form-label-custom">إلى <span class="text-danger">*</span></label>
+                            <div class="em-input-wrap">
+                                <i class="bi bi-person"></i>
+                                <input type="email" name="To" value="@Model.To" class="form-control-custom em-input"
+                                       placeholder="example@domain.com" dir="ltr" style="text-align:left" required />
+                            </div>
+                        </div>
+
+                        <!-- الموضوع -->
+                        <div class="em-field">
+                            <label class="form-label-custom">الموضوع <span class="text-danger">*</span></label>
+                            <div class="em-input-wrap">
+                                <i class="bi bi-chat-left-text"></i>
+                                <input type="text" name="Subject" value="@Model.Subject" class="form-control-custom em-input"
+                                       placeholder="موضوع الرسالة" required />
+                            </div>
+                        </div>
+
+                        <!-- المحتوى -->
+                        <div class="em-field">
+                            <label class="form-label-custom">المحتوى <span class="text-danger">*</span></label>
+                            <textarea name="Content" id="emContent" class="form-control-custom" rows="7"
+                                      placeholder="اكتب نص الرسالة هنا..." required>@Model.Content</textarea>
+                            <div class="em-counter"><span id="emCount">0</span> حرف</div>
+                        </div>
+
+                        <!-- المرفقات -->
+                        <div class="em-field">
+                            <label class="form-label-custom">المرفقات</label>
+                            <label class="em-drop" for="emFiles">
+                                <i class="bi bi-cloud-arrow-up"></i>
+                                <div class="em-drop-txt">اضغطي هنا لاختيار الملفات</div>
+                                <div class="em-drop-sub">يمكنك إرفاق أكثر من ملف</div>
+                            </label>
+                            <input type="file" name="Attachments" id="emFiles" multiple class="d-none" />
+                            <div id="emFileList" class="em-files"></div>
+                        </div>
+                    </div>
+
+                    <!-- التذييل -->
+                    <div class="em-foot">
+                        <button type="reset" class="btn-cancel" onclick="emReset()">
+                            <i class="bi bi-x-lg me-1"></i> مسح
+                        </button>
+                        <button type="submit" class="btn-save em-send">
+                            <i class="bi bi-send me-1"></i> إرسال
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+@section Styles {
+<style>
+/* ─── الكرت الرئيسي ─────────────────────────────── */
+.em-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 18px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.08);
+    overflow: hidden;
+}
+
+/* رأس متدرّج */
+.em-hero {
+    position: relative;
+    background: linear-gradient(135deg, #4a5d23 0%, #6b7a3a 55%, #8a9655 100%);
+    padding: 26px 30px;
+    display: flex; align-items: center; gap: 18px;
+    overflow: hidden;
+}
+.em-hero-avatar {
+    width: 58px; height: 58px; border-radius: 16px;
+    background: rgba(255,255,255,.18);
+    border: 1.5px solid rgba(255,255,255,.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 25px; color: #fff; flex-shrink: 0; z-index: 1;
+}
+.em-hero-title { font-size: 18px; font-weight: 900; color: #fff; z-index: 1; }
+.em-hero-sub   { font-size: 12.5px; color: rgba(255,255,255,.85); margin-top: 3px; z-index: 1; }
+.em-hero-bg {
+    position: absolute; left: -10px; bottom: -25px;
+    font-size: 110px; color: rgba(255,255,255,.07);
+    transform: rotate(-15deg);
+}
+
+.em-body  { padding: 26px 30px; }
+.em-field { margin-bottom: 18px; }
+
+/* ─── حقول بأيقونات ─────────────────────────────── */
+.em-input-wrap { position: relative; }
+.em-input-wrap > i {
+    position: absolute; right: 13px; top: 50%; transform: translateY(-50%);
+    color: var(--accent); opacity: .55; font-size: 14px; pointer-events: none;
+}
+.em-input-wrap .em-input { padding-right: 38px; }
+.em-input-wrap:focus-within > i { opacity: 1; }
+
+/* عداد الأحرف */
+.em-counter { text-align: left; font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+/* ─── منطقة المرفقات ────────────────────────────── */
+.em-drop {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; padding: 22px;
+    border: 2px dashed var(--input-border);
+    border-radius: 14px; cursor: pointer;
+    background: var(--input-bg);
+    transition: border-color .2s, background .2s;
+    text-align: center; width: 100%;
+}
+.em-drop:hover, .em-drop.dragover {
+    border-color: var(--accent);
+    background: rgba(200,162,39,.05);
+}
+.em-drop i { font-size: 28px; color: var(--accent); opacity: .7; }
+.em-drop-txt { font-size: 13px; font-weight: 700; color: var(--body-c); }
+.em-drop-sub { font-size: 11.5px; color: var(--muted); }
+
+/* قائمة الملفات المختارة */
+.em-files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.em-file-chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: rgba(200,162,39,.08);
+    border: 1px solid rgba(200,162,39,.3);
+    border-radius: 20px; padding: 5px 14px;
+    font-size: 12px; font-weight: 600; color: var(--body-c);
+}
+.em-file-chip i { color: var(--accent); }
+.em-file-chip .em-size { color: var(--muted); font-size: 11px; }
+
+/* ─── التذييل ───────────────────────────────────── */
+.em-foot {
+    display: flex; justify-content: flex-end; gap: 10px;
+    padding: 16px 30px;
+    background: var(--input-bg);
+    border-top: 1px solid var(--card-border);
+}
+.em-send { padding: 10px 30px; }
+</style>
+}
+
+@section Scripts {
+<script>
+// عداد الأحرف
+var emTa = document.getElementById('emContent');
+var emCount = document.getElementById('emCount');
+function emUpdateCount(){ emCount.textContent = emTa.value.length; }
+emTa.addEventListener('input', emUpdateCount);
+emUpdateCount();
+
+// عرض الملفات المختارة
+var emFiles = document.getElementById('emFiles');
+var emList  = document.getElementById('emFileList');
+emFiles.addEventListener('change', emRenderFiles);
+function emRenderFiles(){
+    emList.innerHTML = '';
+    for (var f of emFiles.files) {
+        var size = f.size > 1048576 ? (f.size/1048576).toFixed(1)+' م.ب' : (f.size/1024).toFixed(0)+' ك.ب';
+        var chip = document.createElement('span');
+        chip.className = 'em-file-chip';
+        chip.innerHTML = '<i class="bi bi-paperclip"></i>' + f.name + ' <span class="em-size">(' + size + ')</span>';
+        emList.appendChild(chip);
+    }
+}
+
+// سحب وإفلات
+var emDrop = document.querySelector('.em-drop');
+['dragenter','dragover'].forEach(function(ev){
+    emDrop.addEventListener(ev, function(e){ e.preventDefault(); emDrop.classList.add('dragover'); });
+});
+['dragleave','drop'].forEach(function(ev){
+    emDrop.addEventListener(ev, function(e){ e.preventDefault(); emDrop.classList.remove('dragover'); });
+});
+emDrop.addEventListener('drop', function(e){
+    emFiles.files = e.dataTransfer.files;
+    emRenderFiles();
+});
+
+// مسح
+function emReset(){
+    setTimeout(function(){ emList.innerHTML=''; emUpdateCount(); }, 0);
+}
+</script>
+}

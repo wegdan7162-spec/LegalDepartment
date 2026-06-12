@@ -1,0 +1,106 @@
+@model LegalDepatment.Models.Entities.CourtPermission
+@using LegalDepatment.Classes
+@{
+    ViewData["Title"] = "اعتماد مدير الإدارة";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+@Html.Partial("_CPStyles")
+
+<div class="container-fluid content-area">
+
+    @* Hero — درجة أغمق تمييزاً لمستوى المدير *@
+    <div class="cp-hero" style="background:linear-gradient(135deg,#33401a 0%,#4a5d23 55%,#6b7a3a 100%)">
+        <div class="cp-hero-icon"><i class="bi bi-shield-check"></i></div>
+        <div>
+            <h2 class="cp-hero-title">اعتماد الطلب</h2>
+            <p class="cp-hero-sub">طلب رقم: <strong>@Model.RequestNumber</strong> — وافق عليه رئيس القسم: @Model.HeadReviewer?.UserName</p>
+            <span class="cp-hero-chip"><i class="bi bi-shield-lock"></i> صلاحية مدير الإدارة</span>
+        </div>
+        <div style="margin-right:auto;z-index:1">
+            <a asp-action="Index" class="cp-btn-back" style="background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.35)">
+                <i class="bi bi-arrow-right"></i> العودة
+            </a>
+        </div>
+        <i class="bi bi-shield-check cp-hero-bg"></i>
+    </div>
+
+    @Html.Partial("_CPTimeline", Model)
+
+    @* تحذير: موعد الجلسة لا يطابق التقرير السابق *@
+    @if (ViewBag.DateMismatch == true)
+    {
+        <div style="display:flex;align-items:center;gap:14px;background:linear-gradient(90deg,#c0392b,#e74c3c);color:#fff;border-radius:12px;padding:16px 20px;margin-bottom:20px;box-shadow:0 4px 16px rgba(192,57,43,.3)">
+            <i class="bi bi-calendar-x" style="font-size:1.6rem;flex-shrink:0"></i>
+            <div style="font-size:.88rem">
+                <strong>موعد الجلسة غير صحيح!</strong>
+                حسب التقرير السابق (@ViewBag.PrevRequest) موعد الجلسة القادمة لهذا الملف هو
+                <strong>@ViewBag.ExpectedDate</strong>
+                بينما هذا الطلب بتاريخ <strong>@Model.SessionDate.ToString("yyyy/MM/dd")</strong>.
+                محاولة الاعتماد سترفض الطلب تلقائياً مع ملاحظة بمراجعة التقرير السابق.
+            </div>
+        </div>
+    }
+
+    @* تفاصيل الطلب *@
+    <div class="cp-form-card">
+        <h6><i class="bi bi-info-circle"></i> تفاصيل الطلب</h6>
+        <div class="cp-detail-grid">
+            <div class="cp-detail-item">
+                <label><i class="bi bi-person"></i>العضو القانوني</label>
+                <span>@Model.LegalMember?.MemberName</span>
+            </div>
+            <div class="cp-detail-item">
+                <label><i class="bi bi-folder2"></i>الملف / القضية</label>
+                <span>@(!string.IsNullOrWhiteSpace(Model.FileNumber) ? Model.FileNumber : (Model.Lawsuit?.CaseNumber ?? Model.Lawsuit?.IncidentNumber ?? "—"))</span>
+            </div>
+            <div class="cp-detail-item">
+                <label><i class="bi bi-bank"></i>المحكمة</label>
+                <span>@Model.Court?.CourtName</span>
+            </div>
+            <div class="cp-detail-item">
+                <label><i class="bi bi-diagram-3"></i>الدائرة</label>
+                <span>@Model.DivisionName</span>
+            </div>
+            <div class="cp-detail-item">
+                <label><i class="bi bi-calendar-event"></i>تاريخ الجلسة</label>
+                <span>@Model.SessionDate.ToString("yyyy/MM/dd")</span>
+            </div>
+            <div class="cp-detail-item">
+                <label><i class="bi bi-card-checklist"></i>سبب الإذن</label>
+                <span>@Model.PermitReason@(string.IsNullOrWhiteSpace(Model.ReasonDetails) ? "" : $" — {Model.ReasonDetails}")</span>
+            </div>
+            <div class="cp-detail-item">
+                <label><i class="bi bi-chat-right-quote"></i>ملاحظة رئيس القسم</label>
+                <span>@(Model.HeadNotes ?? "—")</span>
+            </div>
+        </div>
+    </div>
+
+    @* تنبيه ساعة الخروج *@
+    <div style="display:flex;align-items:center;gap:12px;background:rgba(200,162,39,.07);border:1px solid rgba(200,162,39,.25);border-right:3px solid var(--accent);border-radius:12px;padding:14px 18px;margin-bottom:20px;font-size:.85rem;color:var(--body-c)">
+        <i class="bi bi-stopwatch" style="font-size:1.3rem;color:var(--accent);flex-shrink:0"></i>
+        <div>
+            <strong>تنبيه:</strong> بمجرد اعتمادك سيُسجَّل خروج العضو تلقائياً في منظومة ساعة الخروج،
+            وسيصله إشعار بوجوب تعبئة تقرير الجلسة.
+        </div>
+    </div>
+
+    @* القرار *@
+    <form asp-action="ReviewManager" asp-route-id="@Model.Id" method="post">
+        @Html.AntiForgeryToken()
+        <div class="cp-form-card">
+            <h6><i class="bi bi-chat-left-text"></i> ملاحظات مدير الإدارة (اختياري)</h6>
+            <textarea name="notes" class="cp-input" rows="3" placeholder="أضف ملاحظاتك هنا..."></textarea>
+        </div>
+        <div style="display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap">
+            <a asp-action="Index" class="cp-btn-back">إلغاء</a>
+            <button type="submit" name="approve" value="false" class="cp-btn-reject"
+                onclick="return confirm('هل تريد رفض الطلب؟')">
+                <i class="bi bi-x-circle me-2"></i>رفض الطلب
+            </button>
+            <button type="submit" name="approve" value="true" class="cp-btn-approve">
+                <i class="bi bi-check-circle me-2"></i>اعتماد الطلب وتسجيل الخروج
+            </button>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,208 @@
+@model List<LegalDepatment.Models.Entities.CourtPermission>
+@using LegalDepatment.Classes
+@{
+    ViewData["Title"] = "لوحة تحكم العضو";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    var member      = ViewBag.Member as LegalDepatment.Models.Entities.LegalMember;
+    var fileSessions = ViewBag.FileSessions as List<LegalDepatment.Models.Entities.MemberFileSession>
+                      ?? new List<LegalDepatment.Models.Entities.MemberFileSession>();
+    int stickyCount = (int)(ViewBag.StickyCount ?? 0);
+}
+@Html.Partial("_CPStyles")
+
+<style>
+    .md-stats-row { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:24px; }
+    @@media(max-width:768px){ .md-stats-row { grid-template-columns:1fr; } }
+    .md-stat {
+        background:var(--card-bg); border:1px solid var(--card-border);
+        border-radius:14px; padding:18px 22px;
+        box-shadow:0 2px 12px rgba(0,0,0,.05);
+        border-right:4px solid var(--c);
+        display:flex; align-items:center; justify-content:space-between; gap:14px;
+        transition:box-shadow .2s;
+    }
+    .md-stat:hover { box-shadow:0 4px 18px rgba(0,0,0,.09); }
+    .md-stat-num { font-size:1.8rem; font-weight:900; color:var(--c); line-height:1; }
+    .md-stat-lbl { font-size:.75rem; color:var(--muted); font-weight:600; margin-top:4px; }
+    .md-stat-icon {
+        width:46px; height:46px; border-radius:12px; flex-shrink:0;
+        display:flex; align-items:center; justify-content:center;
+        font-size:1.3rem; color:var(--c); background:color-mix(in srgb, var(--c) 10%, transparent);
+    }
+
+    .fs-card {
+        background:var(--card-bg); border:1px solid var(--card-border);
+        border-radius:14px; box-shadow:0 2px 14px rgba(0,0,0,.06);
+        overflow:hidden; margin-bottom:24px;
+    }
+    .fs-header {
+        padding:14px 22px; display:flex; align-items:center; justify-content:space-between;
+        background:rgba(200,162,39,.06);
+        border-bottom:1px solid var(--card-border);
+        border-right:3px solid var(--accent);
+    }
+    .fs-header h6 { margin:0; font-weight:800; font-size:.88rem; color:var(--accent); display:flex; align-items:center; gap:8px; }
+    .fs-header a { font-size:.78rem; color:var(--accent); text-decoration:none; font-weight:700; }
+
+    table.fstbl { width:100%; border-collapse:collapse; font-size:.83rem; }
+    table.fstbl thead th {
+        background:var(--input-bg); padding:11px 16px; font-size:.73rem; font-weight:700;
+        color:var(--muted); border-bottom:1.5px solid var(--card-border); white-space:nowrap;
+    }
+    table.fstbl tbody tr { border-bottom:1px solid var(--card-border); transition:.15s; }
+    table.fstbl tbody tr:last-child { border-bottom:none; }
+    table.fstbl tbody tr:hover { background:rgba(200,162,39,.04); }
+    table.fstbl tbody td { padding:12px 16px; vertical-align:middle; color:var(--body-c); }
+
+    .session-counter {
+        display:inline-flex; align-items:center; gap:6px;
+        background:rgba(200,162,39,.1); border:1px solid rgba(200,162,39,.25);
+        border-radius:20px; padding:4px 14px;
+        font-weight:800; color:#7a6010; font-size:.88rem;
+    }
+    .pending-item { display:flex; align-items:center; gap:12px; padding:13px 18px; border-bottom:1px solid var(--card-border); }
+    .pending-item:last-child { border-bottom:none; }
+    .pending-dot { width:10px; height:10px; border-radius:50%; background:var(--c); flex-shrink:0; box-shadow:0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent); }
+    .empty-mini { text-align:center; padding:40px; color:var(--muted); font-size:.85rem; }
+    .empty-mini i { font-size:2.4rem; display:block; margin-bottom:10px; color:var(--accent); opacity:.35; }
+</style>
+
+<div class="container-fluid content-area">
+
+    @* Sticky Alert *@
+    @if (stickyCount > 0)
+    {
+        <div class="cp-sticky-bar">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <div>
+                <strong>@stickyCount تقرير جلسة معلق!</strong>
+                يجب تعبئة @(stickyCount == 1 ? "هذا التقرير" : "هذه التقارير") الآن — الإشعار لن يختفي حتى تقديمها.
+            </div>
+            <a asp-action="Index" asp-route-status="ApprovedPending" style="margin-right:auto">
+                عرض الطلبات المعلقة <i class="bi bi-arrow-left"></i>
+            </a>
+        </div>
+    }
+
+    @* Alerts *@
+    @if (TempData["Success"] != null)
+    { <div class="alert alert-success alert-dismissible fade show"><i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+
+    @* Hero *@
+    <div class="cp-hero">
+        <div class="cp-hero-icon"><i class="bi bi-person-badge"></i></div>
+        <div>
+            <h2 class="cp-hero-title">@member?.MemberName</h2>
+            <p class="cp-hero-sub">@(member?.Specialization ?? "عضو قانوني")</p>
+            <span class="cp-hero-chip"><i class="bi bi-briefcase"></i> لوحة تحكم العضو القانوني</span>
+        </div>
+        <div style="margin-right:auto;z-index:1">
+            <a asp-action="Create" class="cp-btn-save" style="text-decoration:none;display:inline-flex;align-items:center;gap:7px;background:#fff;color:#4a5d23">
+                <i class="bi bi-plus-lg"></i> طلب إذن جديد
+            </a>
+        </div>
+        <i class="bi bi-person-badge cp-hero-bg"></i>
+    </div>
+
+    @* Stats *@
+    <div class="md-stats-row">
+        <div class="md-stat" style="--c:#4a5d23">
+            <div><div class="md-stat-num">@ViewBag.TotalFiles</div><div class="md-stat-lbl">إجمالي الملفات المحالة</div></div>
+            <div class="md-stat-icon"><i class="bi bi-folder2"></i></div>
+        </div>
+        <div class="md-stat" style="--c:#2471a3">
+            <div><div class="md-stat-num">@ViewBag.TotalSessions</div><div class="md-stat-lbl">إجمالي الجلسات المحضورة</div></div>
+            <div class="md-stat-icon"><i class="bi bi-calendar-check"></i></div>
+        </div>
+        <div class="md-stat" style="--c:@(stickyCount > 0 ? "#c0392b" : "#27ae60")">
+            <div><div class="md-stat-num">@stickyCount</div><div class="md-stat-lbl">تقارير معلقة</div></div>
+            <div class="md-stat-icon"><i class="bi bi-@(stickyCount > 0 ? "exclamation-triangle-fill" : "check-all")"></i></div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        @* Files & session counters *@
+        <div class="col-md-7">
+            <div class="fs-card">
+                <div class="fs-header">
+                    <h6><i class="bi bi-folder2-open"></i> الملفات المحالة وعداد الجلسات</h6>
+                </div>
+                @if (!fileSessions.Any())
+                {
+                    <div class="empty-mini">
+                        <i class="bi bi-folder-x"></i>
+                        لا توجد ملفات محالة بعد.
+                    </div>
+                }
+                else
+                {
+                    <table class="fstbl">
+                        <thead>
+                            <tr>
+                                <th>رقم الملف / القضية</th>
+                                <th>المحكمة</th>
+                                <th class="text-center">عداد الجلسات</th>
+                                <th>آخر جلسة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var fs in fileSessions)
+                            {
+                                <tr>
+                                    <td class="fw-bold">@(fs.Lawsuit?.CaseNumber ?? fs.Lawsuit?.IncidentNumber ?? "—")</td>
+                                    <td>@(fs.Lawsuit?.Court?.CourtName ?? "—")</td>
+                                    <td class="text-center">
+                                        <div class="session-counter">
+                                            <i class="bi bi-calendar-event"></i>
+                                            @fs.SessionCount
+                                        </div>
+                                    </td>
+                                    <td style="color:var(--muted);font-size:.8rem">
+                                        @(fs.LastSession.HasValue ? fs.LastSession.Value.ToLocalTime().ToString("yyyy/MM/dd") : "—")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+
+        @* Recent permissions *@
+        <div class="col-md-5">
+            <div class="fs-card">
+                <div class="fs-header">
+                    <h6><i class="bi bi-clock-history"></i> آخر الطلبات</h6>
+                    <a asp-action="Index">عرض الكل</a>
+                </div>
+                @if (!Model.Any())
+                {
+                    <div class="empty-mini"><i class="bi bi-inbox"></i> لا توجد طلبات.</div>
+                }
+                @foreach (var p in Model.Take(8))
+                {
+                    <div class="pending-item">
+                        <div class="pending-dot" style="--c:@(p.Status switch { "Completed"=>"#27ae60","RejectedByHead"=>"#c0392b","RejectedByManager"=>"#c0392b","ApprovedPending"=>"#f39c12","PendingHead"=>"#d68910","PendingManager"=>"#e67e22",_=>"#7a6010" })"></div>
+                        <div style="flex:1;min-width:0">
+                            <div style="font-size:.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--body-c)">
+                                @p.RequestNumber — @p.Court?.CourtName
+                            </div>
+                            <div style="font-size:.73rem;color:var(--muted)">@p.SessionDate.ToString("yyyy/MM/dd")</div>
+                        </div>
+                        <span class="badge-cp @CourtPermissionStatus.GetBadgeClass(p.Status)" style="font-size:.68rem;white-space:nowrap">
+                            @CourtPermissionStatus.GetArabic(p.Status)
+                        </span>
+                        @if (p.Status == "ApprovedPending")
+                        {
+                            <a asp-action="SubmitReport" asp-route-id="@p.Id"
+                               style="margin-right:6px;width:26px;height:26px;background:#fef9e7;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:#d68910;font-size:.8rem"
+                               title="تقديم تقرير">
+                                <i class="bi bi-journal-text"></i>
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

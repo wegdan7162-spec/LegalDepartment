@@ -1,0 +1,265 @@
+@model LegalDepatment.Models.Entities.LegalMember
+@using LegalDepatment.Models.Entities
+
+@{
+    ViewData["Title"] = $"يومية جلسات: {ViewBag.MemberName}";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    Guid memberId = ViewBag.MemberId;
+    bool isManager = ViewBag.IsManager;
+}
+
+<div class="container-fluid content-area">
+
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0">
+                <i class="bi bi-calendar2-check me-2"></i>يومية جلسات: <span class="text-accent">@ViewBag.MemberName</span>
+            </h4>
+            <small class="text-muted">إجمالي السجلات: <strong>@Model.SessionAttendances.Count</strong></small>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn-p" data-bs-toggle="modal" data-bs-target="#addSessionModal">
+                <i class="bi bi-plus-lg"></i> إضافة جلسة
+            </button>
+            <a asp-action="Index" class="btn-secondary-action">
+                <i class="bi bi-arrow-right me-1"></i> الأعضاء
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-3">
+            <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- إحصائيات سريعة -->
+    <div class="row g-3 mb-4">
+        @{
+            var byType = Model.SessionAttendances.GroupBy(s => s.SessionType).ToDictionary(g => g.Key, g => g.Count());
+        }
+        @foreach (SessionType st in Enum.GetValues(typeof(SessionType)))
+        {
+            int count = byType.ContainsKey(st) ? byType[st] : 0;
+            <div class="col-6 col-md-2">
+                <div class="session-stat-mini">
+                    <span class="session-stat-num">@count</span>
+                    <span class="session-stat-label">@st</span>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="card-box">
+        @if (!Model.SessionAttendances.Any())
+        {
+            <div class="empty-state">
+                <i class="bi bi-calendar-x fs-1 text-muted d-block mb-2"></i>
+                <span class="text-muted">لا توجد سجلات جلسات بعد.</span>
+            </div>
+        }
+        else
+        {
+            <table class="legal-tbl">
+                <thead>
+                    <tr>
+                        <th style="width:45px">#</th>
+                        <th>التاريخ</th>
+                        <th>نوع الجلسة</th>
+                        <th>رقم القضية / المرجع</th>
+                        <th>ملاحظات</th>
+                        <th style="width:90px" class="text-center">إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{ int i = 0; }
+                    @foreach (var s in Model.SessionAttendances)
+                    {
+                        i++;
+                        <tr>
+                            <td class="td-num">@i</td>
+                            <td class="fw-semibold">@s.SessionDate.ToString("dd/MM/yyyy")</td>
+                            <td><span class="session-type-badge st-@((int)s.SessionType)">@s.SessionType</span></td>
+                            <td class="small text-muted">@(s.CaseReference ?? "—")</td>
+                            <td class="small">@(s.Notes ?? "—")</td>
+                            <td class="text-center">
+                                <button class="btn-action btn-edit"
+                                        data-id="@s.Id"
+                                        data-date="@s.SessionDate.ToString("yyyy-MM-dd")"
+                                        data-type="@((int)s.SessionType)"
+                                        data-ref="@s.CaseReference"
+                                        data-notes="@s.Notes"
+                                        onclick="openEditSession(this)" title="تعديل">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+                                <button class="btn-action btn-del"
+                                        data-id="@s.Id" data-date="@s.SessionDate.ToString("dd/MM/yyyy")"
+                                        onclick="openDeleteSession(this)" title="حذف">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+
+<!-- Add Session Modal -->
+<div class="modal fade" id="addSessionModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-calendar-plus me-2"></i>إضافة جلسة</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="AddSession" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="memberId" value="@memberId" />
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label-custom">تاريخ الجلسة <span class="text-danger">*</span></label>
+                            <input type="date" name="sessionDate" class="form-control-custom"
+                                   value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label-custom">نوع الجلسة <span class="text-danger">*</span></label>
+                            <select name="sessionType" class="form-control-custom" required>
+                                @foreach (SessionType st in Enum.GetValues(typeof(SessionType)))
+                                {
+                                    <option value="@((int)st)">@st</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label-custom">رقم القضية / المرجع</label>
+                            <input type="text" name="caseReference" class="form-control-custom" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label-custom">ملاحظات</label>
+                            <textarea name="notes" class="form-control-custom" rows="3"
+                                      placeholder="ما تم في الجلسة..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Session Modal -->
+<div class="modal fade" id="editSessionModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>تعديل الجلسة</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="EditSession" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="sessionId" id="editSessionId" />
+                <input type="hidden" name="memberId" value="@memberId" />
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label-custom">تاريخ الجلسة <span class="text-danger">*</span></label>
+                            <input type="date" name="sessionDate" id="editSessionDate" class="form-control-custom" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label-custom">نوع الجلسة <span class="text-danger">*</span></label>
+                            <select name="sessionType" id="editSessionType" class="form-control-custom">
+                                @foreach (SessionType st in Enum.GetValues(typeof(SessionType)))
+                                {
+                                    <option value="@((int)st)">@st</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label-custom">رقم القضية / المرجع</label>
+                            <input type="text" name="caseReference" id="editSessionRef" class="form-control-custom" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label-custom">ملاحظات</label>
+                            <textarea name="notes" id="editSessionNotes" class="form-control-custom" rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ التعديل</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Session Modal -->
+<div class="modal fade" id="deleteSessionModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger"><i class="bi bi-trash3 me-2"></i>حذف الجلسة</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="DeleteSession" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="sessionId" id="delSessionId" />
+                <input type="hidden" name="memberId" value="@memberId" />
+                <div class="modal-body">
+                    <p>حذف جلسة تاريخ: <strong id="delSessionDate" class="text-danger"></strong>؟</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-delete"><i class="bi bi-trash3 me-1"></i>حذف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+<style>
+.text-accent { color: var(--accent); }
+.session-stat-mini {
+    background: var(--card-bg); border: 1px solid var(--card-border);
+    border-radius: 12px; padding: 12px 8px; text-align: center;
+}
+.session-stat-num  { display: block; font-size: 24px; font-weight: 700; color: var(--accent); }
+.session-stat-label { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.session-type-badge {
+    display: inline-block; border-radius: 20px;
+    padding: 3px 12px; font-size: 12px; font-weight: 600;
+}
+.st-1 { background: rgba(74,101,40,.12);  color: var(--accent);  border: 1px solid var(--o300); }
+.st-2 { background: rgba(200,162,39,.12); color: #7a6010;        border: 1px solid rgba(200,162,39,.3); }
+.st-3 { background: rgba(52,152,219,.12); color: #1a5276;        border: 1px solid rgba(52,152,219,.3); }
+.st-4 { background: rgba(39,174,96,.12);  color: #1a6e38;        border: 1px solid rgba(39,174,96,.3); }
+.st-5 { background: rgba(149,165,166,.12);color: #555;           border: 1px solid rgba(149,165,166,.3); }
+</style>
+}
+
+@section Scripts {
+<script>
+function openEditSession(btn) {
+    document.getElementById('editSessionId').value    = btn.dataset.id;
+    document.getElementById('editSessionDate').value  = btn.dataset.date;
+    document.getElementById('editSessionType').value  = btn.dataset.type;
+    document.getElementById('editSessionRef').value   = btn.dataset.ref   || '';
+    document.getElementById('editSessionNotes').value = btn.dataset.notes || '';
+    new bootstrap.Modal(document.getElementById('editSessionModal')).show();
+}
+function openDeleteSession(btn) {
+    document.getElementById('delSessionId').value           = btn.dataset.id;
+    document.getElementById('delSessionDate').textContent   = btn.dataset.date;
+    new bootstrap.Modal(document.getElementById('deleteSessionModal')).show();
+}
+</script>
+}

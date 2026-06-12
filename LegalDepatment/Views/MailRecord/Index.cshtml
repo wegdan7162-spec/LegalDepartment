@@ -1,0 +1,314 @@
+@model List<LegalDepatment.Models.Entities.MailRecord>
+@using LegalDepatment.ViewModels
+@{
+    ViewData["Title"] = "سجل البريد الوارد والصادر";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+<div class="container-fluid content-area">
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-envelope me-2"></i>سجل البريد الوارد والصادر</h4>
+            <small class="text-muted">الإجمالي: <strong>@Model.Count</strong> | وارد: <strong>@ViewBag.InCount</strong> | صادر: <strong>@ViewBag.OutCount</strong></small>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("SendingParties")" class="btn-cancel"><i class="bi bi-building me-1"></i>الجهات المرسِلة</a>
+            <a href="@Url.Action("ReceivingParties")" class="btn-cancel"><i class="bi bi-building me-1"></i>الجهات المستلِمة</a>
+            <button class="btn-p" data-bs-toggle="modal" data-bs-target="#addModal"><i class="bi bi-plus-lg"></i> تسجيل بريد</button>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-3">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-3">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <form method="get" class="filter-bar mb-3">
+        @{
+            string _mFilter = ViewBag.Filter as string ?? "";
+        }
+        <input type="text" name="search" value="@ViewBag.Search"
+               class="form-control-custom" style="max-width:260px"
+               placeholder="بحث بالرقم أو الموضوع أو الجهة..." />
+        <select name="direction" class="form-control-custom" style="max-width:150px">
+            <option value="">كل البريد</option>
+            <option value="وارد"  selected="@(_mFilter == "وارد")">وارد</option>
+            <option value="صادر"  selected="@(_mFilter == "صادر")">صادر</option>
+        </select>
+        <button type="submit" class="btn-p"><i class="bi bi-search"></i> بحث</button>
+        <a href="@Url.Action("Index")" class="btn-cancel">مسح</a>
+    </form>
+    <style>.filter-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}</style>
+
+    <div class="card-box">
+        <table class="legal-tbl">
+            <thead><tr>
+                <th style="width:40px">#</th>
+                <th>رقم البريد</th>
+                <th>التاريخ</th>
+                <th>الاتجاه</th>
+                <th>الموضوع</th>
+                <th>الجهة</th>
+                <th>المستلم/المرسِل</th>
+                <th class="text-center" style="width:140px">إجراءات</th>
+            </tr></thead>
+            <tbody>
+                @{ int i=0; }
+                @foreach (var item in Model)
+                {
+                    i++;
+                    var partyName = item.Direction == "وارد"
+                        ? item.SendingParty?.PartyName
+                        : item.ReceivingParty?.PartyName;
+                    <tr>
+                        <td class="td-num">@i</td>
+                        <td class="fw-semibold text-primary">@item.MailNumber</td>
+                        <td>@item.MailDate.ToString("dd-MM-yyyy")</td>
+                        <td><span class="badge @(item.Direction=="وارد"?"bg-info text-dark":"bg-secondary")">@item.Direction</span></td>
+                        <td>@item.Subject</td>
+                        <td class="text-muted small">@(partyName ?? item.FromTo ?? "—")</td>
+                        <td class="text-muted small">@(item.HandledBy ?? "—")</td>
+                        <td class="text-center">
+                            <button class="btn-action btn-edit"
+                                data-id="@item.Id"
+                                data-num="@item.MailNumber"
+                                data-date="@item.MailDate.ToString("yyyy-MM-dd")"
+                                data-dir="@item.Direction"
+                                data-subject="@item.Subject"
+                                data-sending="@item.SendingPartyId"
+                                data-receiving="@item.ReceivingPartyId"
+                                data-handled="@item.HandledBy"
+                                data-notes="@item.Notes"
+                                onclick="openEdit(this)" title="تعديل"><i class="bi bi-pencil-square"></i></button>
+                            <button class="btn-action btn-del" data-id="@item.Id" data-name="@item.MailNumber" onclick="openDelete(this)" title="حذف"><i class="bi bi-trash3"></i></button>
+                            <button class="btn-action btn-att" onclick="toggleAtt('@item.Id')" title="المرفقات"><i class="bi bi-paperclip"></i></button>
+                        </td>
+                    </tr>
+                    <tr class="att-row d-none" id="att-row-@item.Id">
+                        <td colspan="8" class="p-3">
+                            <partial name="Partial/_Attachments" model='new AttachmentVM { EntityType="MailRecord", EntityId=item.Id }' />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (!Model.Any()) { <div class="empty-state"><i class="bi bi-envelope fs-1 text-muted d-block mb-2"></i><span class="text-muted">لا توجد سجلات بريد.</span></div> }
+    </div>
+</div>
+
+<!-- ══ نموذج الإضافة ══════════════════════════════════════════ -->
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>تسجيل بريد جديد</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">رقم البريد <span class="text-danger">*</span></label>
+                        <input type="text" name="mailNumber" class="form-control-custom" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">التاريخ <span class="text-danger">*</span></label>
+                        <input type="date" name="mailDate" class="form-control-custom" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">الاتجاه</label>
+                        <select name="direction" id="addDir" class="form-control-custom" onchange="toggleParty('add')">
+                            <option value="وارد">وارد</option>
+                            <option value="صادر">صادر</option>
+                        </select>
+                    </div>
+
+                    <!-- الجهة المرسِلة — تظهر عند اختيار وارد -->
+                    <div class="col-12" id="addSendingGroup">
+                        <label class="form-label fw-semibold"><i class="bi bi-arrow-down-circle text-info me-1"></i>الجهة المرسِلة</label>
+                        <select name="sendingPartyId" class="form-control-custom">
+                            <option value="">— اختر الجهة —</option>
+                            @foreach (var p in (SelectList)ViewBag.SendingParties)
+                            {
+                                <option value="@p.Value">@p.Text</option>
+                            }
+                        </select>
+                    </div>
+
+                    <!-- الجهة المستلِمة — تظهر عند اختيار صادر -->
+                    <div class="col-12 d-none" id="addReceivingGroup">
+                        <label class="form-label fw-semibold"><i class="bi bi-arrow-up-circle text-secondary me-1"></i>الجهة المستلِمة</label>
+                        <select name="receivingPartyId" class="form-control-custom">
+                            <option value="">— اختر الجهة —</option>
+                            @foreach (var p in (SelectList)ViewBag.ReceivingParties)
+                            {
+                                <option value="@p.Value">@p.Text</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">الموضوع <span class="text-danger">*</span></label>
+                        <input type="text" name="subject" class="form-control-custom" required />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">المستلم / المرسِل</label>
+                        <input type="text" name="handledBy" class="form-control-custom" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">ملاحظات</label>
+                        <textarea name="notes" class="form-control-custom" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ══ نموذج التعديل ══════════════════════════════════════════ -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>تعديل سجل البريد</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="editId" />
+                <div class="modal-body row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">رقم البريد</label>
+                        <input type="text" name="mailNumber" id="editNum" class="form-control-custom" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">التاريخ</label>
+                        <input type="date" name="mailDate" id="editDate" class="form-control-custom" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">الاتجاه</label>
+                        <select name="direction" id="editDir" class="form-control-custom" onchange="toggleParty('edit')">
+                            <option value="وارد">وارد</option>
+                            <option value="صادر">صادر</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12" id="editSendingGroup">
+                        <label class="form-label fw-semibold"><i class="bi bi-arrow-down-circle text-info me-1"></i>الجهة المرسِلة</label>
+                        <select name="sendingPartyId" id="editSending" class="form-control-custom">
+                            <option value="">— اختر الجهة —</option>
+                            @foreach (var p in (SelectList)ViewBag.SendingParties)
+                            {
+                                <option value="@p.Value">@p.Text</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-12 d-none" id="editReceivingGroup">
+                        <label class="form-label fw-semibold"><i class="bi bi-arrow-up-circle text-secondary me-1"></i>الجهة المستلِمة</label>
+                        <select name="receivingPartyId" id="editReceiving" class="form-control-custom">
+                            <option value="">— اختر الجهة —</option>
+                            @foreach (var p in (SelectList)ViewBag.ReceivingParties)
+                            {
+                                <option value="@p.Value">@p.Text</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">الموضوع</label>
+                        <input type="text" name="subject" id="editSubject" class="form-control-custom" required />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">المستلم / المرسِل</label>
+                        <input type="text" name="handledBy" id="editHandled" class="form-control-custom" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">ملاحظات</label>
+                        <textarea name="notes" id="editNotes" class="form-control-custom" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-save"><i class="bi bi-check-lg me-1"></i>حفظ التعديل</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ══ تأكيد الحذف ══════════════════════════════════════════ -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-custom">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger"><i class="bi bi-trash3 me-2"></i>تأكيد الحذف</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Delete" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="deleteId" />
+                <div class="modal-body"><p>حذف بريد رقم: <strong id="deleteName" class="text-danger"></strong>؟</p></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn-delete"><i class="bi bi-trash3 me-1"></i>حذف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+// تبديل الـ dropdown حسب الاتجاه
+function toggleParty(prefix) {
+    var dir      = document.getElementById(prefix + 'Dir').value;
+    var sending  = document.getElementById(prefix + 'SendingGroup');
+    var receiving = document.getElementById(prefix + 'ReceivingGroup');
+    if (dir === 'وارد') {
+        sending.classList.remove('d-none');
+        receiving.classList.add('d-none');
+    } else {
+        sending.classList.add('d-none');
+        receiving.classList.remove('d-none');
+    }
+}
+
+function openEdit(b) {
+    document.getElementById("editId").value      = b.dataset.id;
+    document.getElementById("editNum").value     = b.dataset.num;
+    document.getElementById("editDate").value    = b.dataset.date;
+    document.getElementById("editDir").value     = b.dataset.dir;
+    document.getElementById("editSubject").value = b.dataset.subject;
+    document.getElementById("editHandled").value = b.dataset.handled || "";
+    document.getElementById("editNotes").value   = b.dataset.notes   || "";
+    document.getElementById("editSending").value  = b.dataset.sending  || "";
+    document.getElementById("editReceiving").value = b.dataset.receiving || "";
+    toggleParty('edit');
+    new bootstrap.Modal(document.getElementById("editModal")).show();
+}
+
+function openDelete(b) {
+    document.getElementById("deleteId").value         = b.dataset.id;
+    document.getElementById("deleteName").textContent = b.dataset.name;
+    new bootstrap.Modal(document.getElementById("deleteModal")).show();
+}
+
+function toggleAtt(id) {
+    document.getElementById("att-row-" + id).classList.toggle("d-none");
+}
+</script>
+}

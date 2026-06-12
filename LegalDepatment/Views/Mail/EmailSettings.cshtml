@@ -1,0 +1,47 @@
+@model LegalDepatment.Classes.MailSettings
+
+@{
+    ViewData["Title"] = "إعدادات البريد الإلكتروني";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<div class="container-fluid content-area">
+
+    <div class="page-header">
+        <div>
+            <h4 class="page-title mb-0"><i class="bi bi-gear me-2"></i>إعدادات البريد الإلكتروني</h4>
+            <small class="text-muted">بيانات خادم SMTP الحالية</small>
+        </div>
+        <a asp-action="SendEmail" class="btn-p">
+            <i class="bi bi-envelope me-1"></i> إرسال بريد
+        </a>
+    </div>
+
+    <div class="card-box" style="max-width:600px">
+        <table class="legal-tbl">
+            <tbody>
+                <tr>
+                    <th style="width:180px"><i class="bi bi-person me-2"></i>الاسم المعروض</th>
+                    <td>@Model.DisplayName</td>
+                </tr>
+                <tr>
+                    <th><i class="bi bi-envelope me-2"></i>اسم المستخدم</th>
+                    <td>@Model.UserName</td>
+                </tr>
+                <tr>
+                    <th><i class="bi bi-server me-2"></i>خادم SMTP</th>
+                    <td>@Model.Host</td>
+                </tr>
+                <tr>
+                    <th><i class="bi bi-plug me-2"></i>المنفذ</th>
+                    <td>@Model.Port</td>
+                </tr>
+                <tr>
+                    <th><i class="bi bi-key me-2"></i>كلمة المرور</th>
+                    <td><span class="text-muted fst-italic">مخفية</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>

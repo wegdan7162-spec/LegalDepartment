@@ -1,0 +1,175 @@
+@model List<LegalDepatment.Models.Entities.CourtPermission>
+@using LegalDepatment.Classes
+@{
+    ViewData["Title"] = "أذونات المحكمة";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    var roles = ViewBag.UserRoles as IList<string> ?? new List<string>();
+}
+@Html.Partial("_CPStyles")
+
+<style>
+    .cp-hero { background:linear-gradient(135deg,#6c3483,#4a235a); border-radius:16px; padding:26px 32px; color:#fff; margin-bottom:24px; display:flex; align-items:center; gap:20px; box-shadow:0 8px 32px rgba(108,52,131,.3); }
+    .cp-hero-icon { font-size:50px; opacity:.85; }
+    .cp-hero h2 { margin:0; font-size:1.45rem; font-weight:700; }
+    .cp-hero p { margin:4px 0 0; font-size:.83rem; opacity:.7; }
+    .cp-stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:22px; }
+    .cp-stat { background:#fff; border-radius:12px; padding:14px 18px; box-shadow:0 2px 10px rgba(0,0,0,.07); border-right:4px solid var(--c); display:flex; align-items:center; gap:12px; cursor:pointer; transition:.15s; }
+    .cp-stat:hover { transform:translateY(-2px); box-shadow:0 4px 18px rgba(0,0,0,.1); }
+    .cp-stat-num { font-size:1.5rem; font-weight:800; color:var(--c); line-height:1; }
+    .cp-stat-lbl { font-size:.73rem; color:#888; }
+    .cp-filter-bar { background:#fff; border-radius:12px; padding:14px 20px; margin-bottom:16px; box-shadow:0 2px 10px rgba(0,0,0,.06); display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+    .cp-filter-bar input, .cp-filter-bar select { border:1.5px solid #e0d6e8; border-radius:8px; padding:8px 12px; font-size:.83rem; outline:none; }
+    .cp-filter-bar input:focus, .cp-filter-bar select:focus { border-color:#6c3483; }
+    .cp-tbl-card { background:#fff; border-radius:14px; box-shadow:0 2px 14px rgba(0,0,0,.07); overflow:hidden; }
+    .cp-tbl-header { display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid #f0e8f5; }
+    .cp-tbl-header h6 { margin:0; font-weight:700; color:#6c3483; display:flex; align-items:center; gap:8px; }
+    table.cptbl { width:100%; border-collapse:collapse; font-size:.83rem; }
+    table.cptbl thead tr { background:#f9f4fc; }
+    table.cptbl thead th { padding:12px 14px; font-size:.75rem; font-weight:600; color:#6c3483; text-transform:uppercase; letter-spacing:.5px; border-bottom:2px solid #ede0f5; white-space:nowrap; }
+    table.cptbl tbody tr { border-bottom:1px solid #f5f0f9; transition:.15s; }
+    table.cptbl tbody tr:hover { background:#fdf8ff; }
+    table.cptbl tbody td { padding:12px 14px; vertical-align:middle; }
+    .btn-act { width:30px; height:30px; border-radius:7px; border:none; display:inline-flex; align-items:center; justify-content:center; font-size:.82rem; cursor:pointer; transition:.15s; text-decoration:none; }
+    .btn-act-view { background:#eaf3fb; color:#2471a3; }
+    .btn-act-view:hover { background:#2471a3; color:#fff; }
+    .btn-act-approve { background:#eafaf1; color:#27ae60; }
+    .btn-act-approve:hover { background:#27ae60; color:#fff; }
+    .btn-act-report { background:#fef9e7; color:#d68910; }
+    .btn-act-report:hover { background:#d68910; color:#fff; }
+</style>
+
+<div class="container-fluid content-area">
+
+    @* Hero *@
+    <div class="cp-hero">
+        <div class="cp-hero-icon"><i class="bi bi-building-check"></i></div>
+        <div>
+            <h2>أذونات المحكمة</h2>
+            <p>إدارة دورة عمل إذن الخروج لحضور الجلسات القضائية</p>
+        </div>
+        <div style="margin-right:auto">
+            <a asp-action="Create" class="cp-btn-save" style="text-decoration:none;display:inline-flex;align-items:center;gap:7px;">
+                <i class="bi bi-plus-lg"></i> طلب إذن جديد
+            </a>
+        </div>
+    </div>
+
+    @* Alerts *@
+    @if (TempData["Success"] != null)
+    { <div class="alert alert-success alert-dismissible fade show"><i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+    @if (TempData["Error"] != null)
+    { <div class="alert alert-danger alert-dismissible fade show"><i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+
+    @* Stats *@
+    <div class="cp-stats-row">
+        <a href="@Url.Action("Index","CourtPermissions",new{status="Draft"})" class="cp-stat text-decoration-none" style="--c:#6c3483">
+            <div><div class="cp-stat-num">@ViewBag.StatDraft</div><div class="cp-stat-lbl">مسودة</div></div>
+            <i class="bi bi-pencil fs-4" style="color:#6c3483;opacity:.4"></i>
+        </a>
+        <a href="@Url.Action("Index","CourtPermissions",new{status="PendingHead"})" class="cp-stat text-decoration-none" style="--c:#d68910">
+            <div><div class="cp-stat-num">@ViewBag.StatPending</div><div class="cp-stat-lbl">قيد المراجعة</div></div>
+            <i class="bi bi-hourglass-split fs-4" style="color:#d68910;opacity:.4"></i>
+        </a>
+        <a href="@Url.Action("Index","CourtPermissions",new{status="ApprovedPending"})" class="cp-stat text-decoration-none" style="--c:#27ae60">
+            <div><div class="cp-stat-num">@ViewBag.StatApproved</div><div class="cp-stat-lbl">معتمد — بانتظار تقرير</div></div>
+            <i class="bi bi-clock-history fs-4" style="color:#27ae60;opacity:.4"></i>
+        </a>
+        <a href="@Url.Action("Index","CourtPermissions",new{status="Completed"})" class="cp-stat text-decoration-none" style="--c:#2471a3">
+            <div><div class="cp-stat-num">@ViewBag.StatDone</div><div class="cp-stat-lbl">مكتملة</div></div>
+            <i class="bi bi-check-circle-fill fs-4" style="color:#2471a3;opacity:.4"></i>
+        </a>
+    </div>
+
+    @* Filter *@
+    <form method="get" class="cp-filter-bar">
+        <input type="text" name="search" value="@ViewBag.Search" placeholder="بحث برقم الطلب أو اسم العضو..." style="flex:1;min-width:200px" />
+        <select name="status">
+            <option value="">كل الحالات</option>
+            @foreach (var s in new[] { "Draft","PendingHead","PendingManager","ApprovedPending","Completed","RejectedByHead","RejectedByManager" })
+            {
+                if ((string?)ViewBag.StatusFilter == s)
+                { <option value="@s" selected>@CourtPermissionStatus.GetArabic(s)</option> }
+                else
+                { <option value="@s">@CourtPermissionStatus.GetArabic(s)</option> }
+            }
+        </select>
+        <button type="submit" class="cp-btn-save" style="padding:8px 20px"><i class="bi bi-search me-1"></i>بحث</button>
+        <a href="@Url.Action("Index")" class="cp-btn-back" style="padding:8px 14px"><i class="bi bi-x"></i>مسح</a>
+    </form>
+
+    @* Table *@
+    <div class="cp-tbl-card">
+        <div class="cp-tbl-header">
+            <h6><i class="bi bi-table"></i> قائمة الطلبات (@Model.Count)</h6>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div style="text-align:center;padding:48px;color:#aaa">
+                <i class="bi bi-inbox" style="font-size:3rem;display:block;margin-bottom:12px;color:#c9a8e0"></i>
+                لا توجد طلبات.
+            </div>
+        }
+        else
+        {
+            <div style="overflow-x:auto">
+            <table class="cptbl">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>رقم الطلب</th>
+                        <th>العضو</th>
+                        <th>الملف / القضية</th>
+                        <th>المحكمة / الدائرة</th>
+                        <th>سبب الإذن</th>
+                        <th>تاريخ الجلسة</th>
+                        <th>الحالة</th>
+                        <th class="text-center">إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{ int i = 0; }
+                    @foreach (var p in Model)
+                    {
+                        i++;
+                        <tr>
+                            <td style="color:#aaa;font-size:.75rem">@i</td>
+                            <td class="fw-bold" style="color:#6c3483">@p.RequestNumber</td>
+                            <td>@p.LegalMember?.MemberName</td>
+                            <td>@(!string.IsNullOrWhiteSpace(p.FileNumber) ? p.FileNumber : (p.Lawsuit?.CaseNumber ?? p.Lawsuit?.IncidentNumber ?? "—"))</td>
+                            <td>
+                                <span>@p.Court?.CourtName</span>
+                                @if (!string.IsNullOrEmpty(p.DivisionName))
+                                { <br/><small class="text-muted">@p.DivisionName</small> }
+                            </td>
+                            <td title="@p.ReasonDetails">@p.PermitReason</td>
+                            <td>@p.SessionDate.ToString("yyyy/MM/dd")</td>
+                            <td>
+                                <span class="badge-cp @CourtPermissionStatus.GetBadgeClass(p.Status)">
+                                    <i class="bi @CourtPermissionStatus.GetIcon(p.Status)"></i>
+                                    @CourtPermissionStatus.GetArabic(p.Status)
+                                </span>
+                            </td>
+                            <td class="text-center" style="white-space:nowrap">
+                                <a asp-action="Details" asp-route-id="@p.Id" class="btn-act btn-act-view" title="تفاصيل"><i class="bi bi-eye"></i></a>
+                                @if (p.Status == "PendingHead" && (roles.Contains("DepartmentHead") || roles.Contains("Admin") || roles.Contains("SuperAdmin")))
+                                {
+                                    <a asp-action="ReviewHead" asp-route-id="@p.Id" class="btn-act btn-act-approve" title="مراجعة رئيس القسم"><i class="bi bi-person-check"></i></a>
+                                }
+                                @if (p.Status == "PendingManager" && (roles.Contains("AdministrationManager") || roles.Contains("Admin") || roles.Contains("SuperAdmin")))
+                                {
+                                    <a asp-action="ReviewManager" asp-route-id="@p.Id" class="btn-act btn-act-approve" title="اعتماد مدير الإدارة"><i class="bi bi-shield-check"></i></a>
+                                }
+                                @if (p.Status == "ApprovedPending")
+                                {
+                                    <a asp-action="SubmitReport" asp-route-id="@p.Id" class="btn-act btn-act-report" title="تقديم تقرير الجلسة"><i class="bi bi-journal-text"></i></a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            </div>
+        }
+    </div>
+</div>
